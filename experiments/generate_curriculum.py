@@ -779,6 +779,42 @@ CURRICULUM_MODULES: List[Dict[str, Any]] = [
             ),
         ],
     },
+    {
+        "module_id": "Phase 19C",
+        "title": "First-Principles 2x2 Factorial Study of Boundary-Aware Procrustes & Mixed-Precision Uncertainty Calibration",
+        "code_files": [
+            "models/world_model.py",
+            "experiments/phase19c_experiments.py",
+            "tests/test_phase19c.py",
+            "docs/phase19c/FIRST_PRINCIPLES_ANALYSIS.md",
+            "docs/CSP-P19C-E001.docx",
+        ],
+        "first_principles": (
+            "Phase 19C decomposed Phase 19B's S2 failure from first principles and proved three exact mathematical mechanisms:\n"
+            "1. Rank-Deficiency Reflection Ambiguity: In K=4 with A-1=4 interventional actions, leave-one-out leaves rank(M_p)<=3 (sigma_4=0), "
+            "making Up @ Vtp blind to the orientation sign +/- u_4 v_4^T. Testing both det=+/-1 completions resolves reflections using coupled drift A_dyn.\n"
+            "2. Median Breakdown Under >50% Boundary Clipping: At state_bound=1.15, action a=2 clips on 74.0% of transitions, breaking the 50% "
+            "breakdown point of the sample median and contaminating 60th-percentile candidate scoring. Unsupervised interiority-filtered shifts + "
+            "30th-percentile interior scoring (Correction A) eliminates this bias.\n"
+            "3. Myopia-Inverted Benchmark Discovery: On Phase 19B's Cluster_C, even the exact H=3 oracle is trapped at ~124.9 on 3/6 episodes, "
+            "proving why raw H=3 score was non-monotone in model accuracy and motivating controllable S2b alongside S2."
+        ),
+        "empirical_link": (
+            "Report CSP-P19C-E001 (2x2 factorial V0/V1/V2/V3 across S1/S2/S2b/S3/S4, disjoint seeds 301–320, n=20): 2/6 MET (P19C-H1 & H6 MET). "
+            "Correction A reduced S2 Procrustes error 77.7% (0.8629->0.1926), eliminated S2 reflection flips (4->0), cut false RECONSTRUCT 72.2%, "
+            "cut S2 nRMSE 31.1% (0.1959->0.1349, p=0.0024), boosted S4 mean +12.91 and CVaR-20% +56.37 (222.70 vs 166.33), and improved S1 (+1.62). "
+            "Correction B was a benign zero-harm tail safeguard (+0.36 on S2). Caught a 0.79-pt S3 false-positive transfer edge case (199.62 vs 210.41) "
+            "pointing to a clean Phase 20 global rejection guard (n_interventional_transferred < 2 -> reject all)."
+        ),
+        "defense_qa": [
+            (
+                "Why did a more accurate world model (V1, -31% nRMSE) score lower than a broken reflected model (V0) on Cluster_C (S2)?",
+                "Because mutating a=3 to [-0.35, +0.35] makes escaping the bistable (-0.65, -0.65) basin require >3 steps on 3/6 initial states, so "
+                "even the exact ground-truth H=3 oracle scores only 124.9. An inaccurate model that hallucinates stronger cooling accidentally escapes "
+                "the H=3 horizon myopia trap and beats the H=3 oracle—proving model fidelity (nRMSE/Procrustes) and controllable tasks (S2b) must be separated."
+            ),
+        ],
+    },
 ]
 
 FUTURE_PHASES_ROADMAP = [
