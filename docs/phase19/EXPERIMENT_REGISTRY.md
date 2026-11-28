@@ -24,3 +24,20 @@
 | **`P19-H4`** *(Uncertainty-Driven Human Oversight)* | OOD escalation AUROC separating nominal `Cluster_A` telemetry from unfamiliar `Cluster_B` telemetry before migration | Escalation OOD AUROC $\ge 0.95$ and false-escalation rate on nominal operations $< 5\%$ |
 | **`P19-H5`** *(Continual Retention & Privacy)* | `Cluster_A` retention forgetting after migrating to `Cluster_B` + incident recovery, autonomous retrieval, and privacy | `0.0000` forgetting on `Cluster_A`, retrieval $\ge 95\%$, `0 B` raw telemetry stored |
 | **`P19-H6`** *(Operational Reliability & Cost)* | Mean per-decision inference latency, persistent footprint, determinism, and AST leakage | Mean decision latency $< 15\text{ ms/step}$, persistent footprint $< 50\text{ KB}$, `determinism_diff = 0.0`, `0` AST violations |
+
+---
+
+## Separate Follow-Up Investigation: Phase 19B (`CSP-P19B-E001`)
+
+> **Governance Note:** Phase 19 (`CSP-P19-E001`) above is locked and unmodified (`5/6` `MET`; `P19-H2` `NOT MET` on `score_vs_scratch`). Phase 19B is registered below as a **separate, disjoint follow-up investigation** with fresh seeds (`271–290`) and its own pre-registered hypotheses.
+
+- **Experiment ID:** `CSP-P19B-E001`
+- **Status:** Stage B Locked Pre-Registration Complete (Awaiting Approval to Execute Confirmatory Seeds `271–290`)
+- **Target Branch:** `feature/application-prototype`
+- **Exploratory Seeds:** `9601–9605` ($n = 5$, disjoint from Phase 19 `9501–9503`)
+- **Locked Confirmatory Seeds:** `271–290` ($n = 20$, strictly disjoint from all prior Phases `0–19` `1–265`)
+- **Phase 19B Protocol & Stage A/B Documents:**
+  - Locked Pre-Registration Protocol (`P19B-H1`–`P19B-H6` + Separate `P19B-ABL1`): [docs/phase19b/EXPERIMENT_REGISTRY.md](file:///home/henshawmike/Projects/Project_Caspian/docs/phase19b/EXPERIMENT_REGISTRY.md)
+  - Forensic Investigation of `P19-H2`: [docs/phase19b/INVESTIGATION.md](file:///home/henshawmike/Projects/Project_Caspian/docs/phase19b/INVESTIGATION.md)
+  - Proposed Hypotheses: [docs/phase19b/PROPOSED_HYPOTHESES.md](file:///home/henshawmike/Projects/Project_Caspian/docs/phase19b/PROPOSED_HYPOTHESES.md)
+  - Experimental Design: [docs/phase19b/EXPERIMENT_DESIGN.md](file:///home/henshawmike/Projects/Project_Caspian/docs/phase19b/EXPERIMENT_DESIGN.md)
