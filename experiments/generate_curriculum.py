@@ -815,6 +815,42 @@ CURRICULUM_MODULES: List[Dict[str, Any]] = [
             ),
         ],
     },
+    {
+        "module_id": "Phase 19D",
+        "title": "Transfer Acceptance, Label-Free Environmental Change Diagnosis & Calibrated Decision Reliability",
+        "code_files": [
+            "models/transfer_decision.py",
+            "experiments/phase19d_experiments.py",
+            "tests/test_phase19d.py",
+            "docs/phase19d/FIRST_PRINCIPLES_ANALYSIS.md",
+            "docs/CSP-P19D-E001.docx",
+        ],
+        "first_principles": (
+            "Phase 19D derived a unified decision-theoretic transfer engine (TransferDecisionEngine) operating strictly on neutral transitions O_t:\n"
+            "1. Identifiability Theorems (Zero Semantic Labels): Four orthogonal neutral invariants separate representation (subspace OOD r_sub + "
+            "dynamics-verified Q != I), dynamics (Correction A Procrustes + Mahalanobis f_compat), reward (source R_s evaluated at observed X_next "
+            "to condition out T_t, fixing memory.retrieve's silent dynamics-shift blindness), and boundary (compatible-action clipping gain, conditionally "
+            "identifiable when wall contacts occur).\n"
+            "2. Expected-Utility 4-Way Decision Selection: D* = argmax_{PRESERVE, ADAPT, RECONSTRUCT, REJECT} E[U(D) | O_t, M_s] via 3-fold stratified "
+            "internal cross-validation strictly inside O_t, combined with a global compatibility safety guard (f_compat >= 0.50).\n"
+            "3. Calibrated Transfer Confidence: p_accept = Phi(z_cv) * I[globally_compatible] estimates P(transfer beats scratch on held-out data)."
+        ),
+        "empirical_link": (
+            "Report CSP-P19D-E001 (11 conditions across 8 shift dimensions, disjoint seeds 331–350, n=20): 5/6 MET — P19D-H1 (95.0% acceptance acc, "
+            "0.00 negative transfer on C7), P19D-H2 (macro-F1 0.8047, 100% C3 dyn-only recall, 1.67% single-shift confusion), P19D-H3 (89.38% exact "
+            "4-way acc, +26.94 pts vs scratch p=0.0003, +11.84 pts vs Phase 19C p=0.02), P19D-H4 (AUROC 0.8505, Brier 0.1466, ECE 0.1178), P19D-H6 "
+            "(4.58 ms/step, 0.0 det_diff, 0 AST violations). P19D-H5 NOT MET solely on static human labels for held-out U1/U2 where ADAPT was genuinely "
+            "harmful (28.12 vs 75.95 on U1; 174.41 vs 199.85 on U2) and the engine correctly chose RECONSTRUCT (75.30 & 198.61), beating Phase 19C by +47.2 & +24.2 pts."
+        ),
+        "defense_qa": [
+            (
+                "Why did TransferDecisionEngine disagree with the static human 'ADAPT' label on held-out U1 and U2, and what does that prove?",
+                "Because structural partial similarity does not guarantee downstream decision utility: combining a novel telemetry schema with a shifted "
+                "consequence rule (U1) or mutating 2 actions + reward (U2) caused Phase 19C's always-adapt policy to drop -47.8 pts and -25.4 pts below "
+                "scratch. Internal CV detected this negative transfer risk (p=0.13–0.16) and autonomously selected RECONSTRUCT, preserving full operational score."
+            ),
+        ],
+    },
 ]
 
 FUTURE_PHASES_ROADMAP = [
