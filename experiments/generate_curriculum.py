@@ -700,15 +700,90 @@ CURRICULUM_MODULES: List[Dict[str, Any]] = [
             ),
         ],
     },
+    {
+        "module_id": "Phase 18–18D",
+        "title": "Integrated Predictive World Model, Orthogonal Box-Projection Dynamics & Selective Component Transfer",
+        "code_files": [
+            "models/world_model.py",
+            "models/planner.py",
+            "experiments/phase18_experiments.py",
+            "experiments/phase18d_experiments.py",
+            "docs/CSP-P18D-E001.docx",
+        ],
+        "first_principles": (
+            "Phase 18–18D unified Caspian's persistent memory with action-conditioned Bayesian dynamics and receding-horizon MPC planning:\n"
+            "1. Atomic Affine-Orthogonal Basis Synchronization (Phase 18B): When memory engram coordinates shift by z_new = z_old Q + c, "
+            "transition matrices, epistemic covariances, noise covariances, and boundary boxes transform covariantly via T_inv @ theta @ Q, "
+            "achieving 1.78e-15 mean and 2.17e-17 covariance equivalence.\n"
+            "2. Unsupervised Orthogonal Box-Projection Dynamics (Phase 18C): Robust per-action IRLS separates interior linear drift from boundary "
+            "clipping impulses; L4 maximization on O(K) recovers boundary face normals U_box and exact post-clip MSE refines (U_box, l_box, u_box), "
+            "cutting 1-step boundary prediction RMSE 4.08x vs fair MLP (0.01496 vs 0.06096).\n"
+            "3. Uncertainty-Guided Selective Component Transfer (Phase 18D): Leave-One-Action-Out Orthogonal Procrustes aligns source dynamics into "
+            "target latent coordinates, followed by a 35th-percentile Bayesian Mahalanobis gate m_a^2 per action (TRANSFER <= 4.5, ADAPT <= 14.0, "
+            "RECONSTRUCT > 14.0) and a boundary violation/tightening test."
+        ),
+        "empirical_link": (
+            "Report CSP-P18D-E001 (15 disjoint seeds 231–245 across Regimes A/B/C/D): 7/7 pre-registered hypotheses MET, 95.0% per-action "
+            "transfer decision accuracy, 88.3% boundary decision accuracy, and 0.0% harmful transfer on non-isomorphic Regime D."
+        ),
+        "defense_qa": [
+            (
+                "Why use the 35th percentile of Bayesian Mahalanobis squared residuals instead of the mean to gate action transfer?",
+                "Under boundary-tightening shifts (Regime B), up to ~50% of transitions clip at the new walls even when the underlying interior "
+                "linear dynamics are identical. The mean is dominated by clipped outliers, whereas the 35th percentile evaluates strictly interior "
+                "transitions and preserves valid dynamics while letting the boundary test adapt the walls."
+            ),
+        ],
+    },
+    {
+        "module_id": "Phase 19 & Phase 19B",
+        "title": "Bounded Operational Prototype, Learning-Curve Sample Efficiency & Mixed-Precision Uncertainty Analysis",
+        "code_files": [
+            "prototype/ops_env.py",
+            "prototype/caspian_ops_agent.py",
+            "experiments/phase19_experiments.py",
+            "experiments/phase19b_experiments.py",
+            "docs/CSP-P19-E001.docx",
+            "docs/CSP-P19B-E001.docx",
+        ],
+        "first_principles": (
+            "Phase 19 wrapped the unmodified Phase 18D world model and planner into a bounded cloud-cluster decision-support agent with strict "
+            "action permissions, zero-raw-telemetry privacy, and subspace-OOD human-oversight escalation (5/6 MET; P19-H2 missed only on "
+            "score_vs_scratch at single saturated budget N=60).\n"
+            "Phase 19B Stage A forensic analysis revealed that P19-H2 suffered from (1) ceiling compression at N=60 (scratch already at 94.8% "
+            "of oracle) and (2) mixed-precision epistemic covariance asymmetry on outlier seed 257 (reconstructed action a=3 had 60x higher "
+            "covariance trace than transferred actions, causing beta=0.5 planning to avoid a=3).\n"
+            "Phase 19B Stage B/C evaluated the unmodified architecture across N in {15, 25, 40, 60, 100}, matched equal-compute scratch ensembles, "
+            "and 3 shift regimes (S1 repr, S2 boundary+partial action, S3 incompatible) on 20 fresh disjoint seeds (271–290), alongside an isolated "
+            "balanced-covariance ablation (P19B-ABL1)."
+        ),
+        "empirical_link": (
+            "Report CSP-P19B-E001 (seeds 271–290, n=20): Primary unmodified architecture 5/6 MET — P19B-H1 (+135.82 at N=15, Holm p=0.005), "
+            "P19B-H2 (AULC 0.9629 vs 0.8675 20/20 wins, median N_90 15.0 vs 29.25 = 0.513x), P19B-H3 (beats scratch at N=60 +20.13 p=0.0001 "
+            "& N=100 +9.52 p=0.0104, 20/20 nRMSE wins, and beats equal-compute scratch at 4/5 budgets), P19B-H5 (0.0000 forgetting, 100% 4-cluster "
+            "retrieval), P19B-H6 (4.15 ms/step, 9.33x adapt compute ratio disclosed, 0 AST violations). P19B-H4 NOT MET solely on S2_partial_bnd "
+            "(104.30 vs 110.54); separate ablation P19B-ABL1 MET (+6.20 pts on S2, 95% CI [+0.16, +16.01], closing the gap to 110.50)."
+        ),
+        "defense_qa": [
+            (
+                "Why did Phase 19B confirm a statistically significant operational advantage over scratch Caspian at N=60 (+20.13, p=0.0001) when Phase 19 missed (p=0.602)?",
+                "Phase 19 tested only n=15 seeds with 3 episodes/seed, allowing a single mixed-precision episode collapse (seed 257 ep 0: -296.21) "
+                "to inflate SD to 33.60. With n=20 disjoint seeds and 6 episodes/seed, transfer beat scratch on 18/20 seeds at N=60 (dz=0.921) and "
+                "even beat equal-compute bootstrap-ensembled scratch (+13.71, 19/20, p=0.0001)."
+            ),
+            (
+                "What exact failure mode did S2_partial_bnd expose, and how did P19B-ABL1 test it?",
+                "Combining boundary tightening (1.15) with partial action mutation (a=3) at N=40 caused both mixed-precision covariance asymmetry "
+                "and boundary-clipped Procrustes distortion on a=2. The isolated P19B-ABL1 ablation capped reconstructed-action covariance at <=4x "
+                "median transferred covariance and recovered +6.20 points on S2 (95% CI [+0.16, +16.01]) with zero side effects on S1 or S3."
+            ),
+        ],
+    },
 ]
 
 FUTURE_PHASES_ROADMAP = [
-    ("Phase 18", "Integrated Predictive World Model & Autonomous Planning", "feature/planning, research/architecture",
-     "Combining discovered representations, causal structure, and uncertainty-aware multi-step rollouts for closed-loop planning."),
-    ("Phase 19", "Real-World Transfer & Application Prototype", "feature/application-prototype",
-     "Transferring the validated Caspian world model to a bounded operational or cybersecurity anomaly/decision task."),
     ("Phase 20", "Integrated System Validation & Research Consolidation", "research/ontology, research/architecture, research/learning-mechanisms",
-     "End-to-end integration benchmark, full component ablations, literature synthesis, and final technical research paper."),
+     "End-to-end integration benchmark incorporating interior-weighted Procrustes & balanced-covariance planning, full component ablations, literature synthesis, and final technical research paper."),
 ]
 
 
