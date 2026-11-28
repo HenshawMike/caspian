@@ -76,6 +76,9 @@ class CaspianWorldModel:
         boundary_aware: bool = True,
         basis_sync: bool = True,
         transfer_mode: str = "consequence_only",
+        boundary_aware_procrustes: bool = False,
+        balanced_planning_cov: bool = False,
+        cov_balance_cap_ratio: float = 4.0,
     ):
         self.in_dim = int(in_dim)
         self.n_latent = int(n_latent)
@@ -84,6 +87,9 @@ class CaspianWorldModel:
         self.boundary_aware = bool(boundary_aware)
         self.basis_sync = bool(basis_sync)
         self.transfer_mode = str(transfer_mode)
+        self.boundary_aware_procrustes = bool(boundary_aware_procrustes)
+        self.balanced_planning_cov = bool(balanced_planning_cov)
+        self.cov_balance_cap_ratio = float(cov_balance_cap_ratio)
         self.memory = PersistentWorldMemory(
             in_dim=self.in_dim,
             n_latent=self.n_latent,
@@ -484,13 +490,30 @@ class CaspianWorldModel:
             noop_pred = np.zeros_like(dZ)
         dZ_rel = dZ - noop_pred
 
+        # Unsupervised interiority score for Correction A (boundary_aware_procrustes=True)
+        if self.boundary_aware_procrustes:
+            z_lo = np.min(Z_next, axis=0)
+            z_hi = np.max(Z_next, axis=0)
+            z_span = np.maximum(z_hi - z_lo, 1e-6)
+            margin_lo = (Z_next - z_lo) / z_span
+            margin_hi = (z_hi - Z_next) / z_span
+            interior_margin = np.min(np.minimum(margin_lo, margin_hi), axis=1)
+        else:
+            interior_margin = np.ones(len(Z_next), dtype=float)
+
         delta_tgt = np.zeros((A - 1, K), dtype=float)
         valid_acts: List[int] = []
         for a in range(1, A):
             ia = np.where(A_t == a)[0]
             if len(ia) >= 2:
-                # Median reduces sensitivity to clipped boundary samples
-                delta_tgt[a - 1] = np.median(dZ_rel[ia], axis=0)
+                if self.boundary_aware_procrustes and len(ia) >= 4:
+                    # Select top-interiority transitions to resist >50% boundary clipping
+                    k_int = max(2, int(np.ceil(0.45 * len(ia))))
+                    ord_int = ia[np.argsort(interior_margin[ia])[::-1][:k_int]]
+                    delta_tgt[a - 1] = np.median(dZ_rel[ord_int], axis=0)
+                else:
+                    # Median reduces sensitivity to clipped boundary samples
+                    delta_tgt[a - 1] = np.median(dZ_rel[ia], axis=0)
                 valid_acts.append(a - 1)
 
         # Candidate subsets: all valid actions + leave-one-out subsets (immune to 1 mutated action!)
@@ -506,49 +529,62 @@ class CaspianWorldModel:
         best_score = float("inf")
         best_Q = np.eye(K, dtype=float)
         best_c = np.zeros((1, K), dtype=float)
+        med_margin = float(np.median(interior_margin))
 
         for sub in subsets:
             # Closed-form Orthogonal Procrustes: min_Q ||delta_src[sub] @ Q - delta_tgt[sub]||_F
             M_p = delta_src[sub].T @ delta_tgt[sub]
-            Up, _, Vtp = np.linalg.svd(M_p, full_matrices=False)
-            Q_cand = Up @ Vtp
+            Up, sp, Vtp = np.linalg.svd(M_p, full_matrices=False)
+            q_cands = [Up @ Vtp]
+            if self.boundary_aware_procrustes:
+                # Always test both orthogonal orientations (det = +/-1) to eliminate 1D reflection flips
+                S_flip = np.ones(K, dtype=float)
+                S_flip[-1] = -1.0
+                q_cands.append((Up * S_flip.reshape(1, -1)) @ Vtp)
 
-            # Closed-form offset c solving c @ D_a' ~ Z_t @ D_a' + b_a' - dZ across actions in sub U {0}
-            act_set = set([0] + [v + 1 for v in sub])
-            rows_L, rows_R = [], []
-            for a in act_set:
-                ia = np.where(A_t == a)[0]
-                if len(ia) == 0:
-                    continue
-                Da = Q_cand.T @ src_dyn.theta_trans[a, 1:, :] @ Q_cand
-                ba = src_dyn.theta_trans[a, 0:1, :] @ Q_cand
-                rhs = Z_t[ia] @ Da + ba - dZ[ia]  # (n_a, K)
-                rows_L.append(np.tile(Da.T, (len(ia), 1)))  # solve Da.T @ c.T = rhs.T
-                rows_R.append(rhs.reshape(-1))
-            if rows_L:
-                L_mat = np.vstack(rows_L)
-                R_vec = np.concatenate(rows_R)
-                c_vec = np.linalg.solve(L_mat.T @ L_mat + 1e-2 * np.eye(K), L_mat.T @ R_vec)
-                c_cand = c_vec.reshape(1, K)
-            else:
-                c_cand = np.zeros((1, K), dtype=float)
+            for Q_cand in q_cands:
+                # Closed-form offset c solving c @ D_a' ~ Z_t @ D_a' + b_a' - dZ across actions in sub U {0}
+                act_set = set([0] + [v + 1 for v in sub])
+                rows_L, rows_R = [], []
+                for a in act_set:
+                    ia = np.where(A_t == a)[0]
+                    if len(ia) == 0:
+                        continue
+                    Da = Q_cand.T @ src_dyn.theta_trans[a, 1:, :] @ Q_cand
+                    ba = src_dyn.theta_trans[a, 0:1, :] @ Q_cand
+                    rhs = Z_t[ia] @ Da + ba - dZ[ia]  # (n_a, K)
+                    if self.boundary_aware_procrustes:
+                        w_loc = np.where(interior_margin[ia] >= med_margin, 1.0, 0.25)
+                        for idx_r, w_val in enumerate(w_loc):
+                            rows_L.append(w_val * Da.T)
+                            rows_R.append(w_val * rhs[idx_r])
+                    else:
+                        rows_L.append(np.tile(Da.T, (len(ia), 1)))  # solve Da.T @ c.T = rhs.T
+                        rows_R.append(rhs.reshape(-1))
+                if rows_L:
+                    L_mat = np.vstack(rows_L)
+                    R_vec = np.concatenate(rows_R)
+                    c_vec = np.linalg.solve(L_mat.T @ L_mat + 1e-2 * np.eye(K), L_mat.T @ R_vec)
+                    c_cand = c_vec.reshape(1, K)
+                else:
+                    c_cand = np.zeros((1, K), dtype=float)
 
-            # Evaluate candidate via trimmed median squared residual across all target transitions
-            cand = self._transform_dynamics_candidate(src_dyn, Q_cand, c_cand)
-            Psi_all = np.hstack([np.ones((len(Z_t), 1)), Z_t])
-            sq_err = np.zeros(len(Z_t), dtype=float)
-            for a in range(A):
-                ia = np.where(A_t == a)[0]
-                if len(ia) == 0:
-                    continue
-                pred_zn = Z_t[ia] + Psi_all[ia] @ cand["theta_trans"][a]
-                sq_err[ia] = np.mean((pred_zn - Z_next[ia]) ** 2, axis=1)
-            # Trimmed 60th-percentile residual ignores both boundary clips and a single mutated action!
-            score = float(np.percentile(sq_err, 60.0))
-            if score < best_score:
-                best_score = score
-                best_Q = Q_cand.copy()
-                best_c = c_cand.copy()
+                # Evaluate candidate via trimmed squared residual across all target transitions
+                cand = self._transform_dynamics_candidate(src_dyn, Q_cand, c_cand)
+                Psi_all = np.hstack([np.ones((len(Z_t), 1)), Z_t])
+                sq_err = np.zeros(len(Z_t), dtype=float)
+                for a in range(A):
+                    ia = np.where(A_t == a)[0]
+                    if len(ia) == 0:
+                        continue
+                    pred_zn = Z_t[ia] + Psi_all[ia] @ cand["theta_trans"][a]
+                    sq_err[ia] = np.mean((pred_zn - Z_next[ia]) ** 2, axis=1)
+                pct = 30.0 if self.boundary_aware_procrustes else 60.0
+                score = float(np.percentile(sq_err, pct))
+                if score < best_score:
+                    best_score = score
+                    best_Q = Q_cand.copy()
+                    best_c = c_cand.copy()
 
         # Refine (best_Q, best_c) with 40 steps of robust orthogonal Adam on interior/compatible transitions
         Q_ref = best_Q.copy()
@@ -560,8 +596,12 @@ class CaspianWorldModel:
             ia = np.where(A_t == a)[0]
             if len(ia) > 0:
                 sq0[ia] = np.mean((Z_t[ia] + Psi_all[ia] @ cand0["theta_trans"][a] - Z_next[ia]) ** 2, axis=1)
-        med0 = float(np.median(sq0)) + 1e-6
-        inlier = sq0 <= max(4.0 * med0, 0.04)
+        if self.boundary_aware_procrustes:
+            q30 = float(np.percentile(sq0, 30.0)) + 1e-6
+            inlier = sq0 <= max(3.0 * q30, 0.03)
+        else:
+            med0 = float(np.median(sq0)) + 1e-6
+            inlier = sq0 <= max(4.0 * med0, 0.04)
         if int(np.sum(inlier)) >= K + 4:
             mQ = np.zeros_like(Q_ref); vQ = np.zeros_like(Q_ref)
             mc = np.zeros_like(c_ref); vc = np.zeros_like(c_ref)
@@ -773,6 +813,24 @@ class CaspianWorldModel:
             else:
                 bnd_decision = "TRANSFER"
 
+        # Correction B (balanced_planning_cov=True): cap mixed-precision epistemic covariance asymmetry
+        cov_capped_actions: List[int] = []
+        if self.balanced_planning_cov and mode == "uncertainty_guided":
+            tr_traces = [
+                float(np.sum([np.trace(cov_out[a, k]) for k in range(K)]))
+                for a, dec in enumerate(action_decisions)
+                if dec == "TRANSFER"
+            ]
+            if tr_traces:
+                med_tr = float(np.median(tr_traces))
+                max_allowed = self.cov_balance_cap_ratio * max(med_tr, 1e-6)
+                for a, dec in enumerate(action_decisions):
+                    if dec != "TRANSFER":
+                        tr_a = float(np.sum([np.trace(cov_out[a, k]) for k in range(K)]))
+                        if tr_a > max_allowed:
+                            cov_out[a] = cov_out[a] * (max_allowed / tr_a)
+                            cov_capped_actions.append(int(a))
+
         return {
             "theta_trans": theta_out,
             "cov_trans": cov_out,
@@ -788,6 +846,7 @@ class CaspianWorldModel:
             "action_stats": action_stats,
             "boundary_decision": bnd_decision,
             "n_actions_transferred": n_transferred,
+            "cov_capped_actions": cov_capped_actions,
         }
 
     def observe_transitions(

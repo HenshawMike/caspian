@@ -28,6 +28,9 @@ class CaspianOpsAgent:
         ood_escalation_threshold: float = 0.25,
         surprise_threshold: float = 3.0,
         transfer_mode: str = "uncertainty_guided",
+        boundary_aware_procrustes: bool = False,
+        balanced_planning_cov: bool = False,
+        cov_balance_cap_ratio: float = 4.0,
     ):
         self.seed = int(seed)
         self.ood_escalation_threshold = float(ood_escalation_threshold)
@@ -39,6 +42,9 @@ class CaspianOpsAgent:
             boundary_aware=True,
             basis_sync=True,
             transfer_mode=transfer_mode,
+            boundary_aware_procrustes=boundary_aware_procrustes,
+            balanced_planning_cov=balanced_planning_cov,
+            cov_balance_cap_ratio=cov_balance_cap_ratio,
         )
         self.planner = AutonomousPlanner(
             self.world_model,
