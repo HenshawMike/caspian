@@ -55,6 +55,7 @@ class TransferDecisionEngine:
         min_compat_frac: float = 0.50,
         decoupled_tr_adapt: bool = False,
         identity_first_align: bool = False,
+        use_constraint_inference: bool = False,
     ):
         self.n_cv_folds = int(n_cv_folds)
         self.w_dyn = float(w_dyn)
@@ -63,6 +64,7 @@ class TransferDecisionEngine:
         self.min_compat_frac = float(min_compat_frac)
         self.decoupled_tr_adapt = bool(decoupled_tr_adapt)
         self.identity_first_align = bool(identity_first_align)
+        self.use_constraint_inference = bool(use_constraint_inference)
 
     @staticmethod
     def _clone_wm(
@@ -239,8 +241,14 @@ class TransferDecisionEngine:
             rew_shift = bool(rho_rew > 12.0)
 
         # --- 4. Boundary-Constraint Invariant (rho_bnd) ---
-        # Evaluate boundary clipping strictly on TRANSFER-compatible actions so mutated actions (C3) do not confound B_t
-        if f_compat < self.min_compat_frac:
+        if self.use_constraint_inference:
+            # Phase 19F Stage D: Decoupled ConstraintInferenceModule (M2 + M4 asymmetric corroboration + 3-way abstention)
+            from models.constraint_inference import ConstraintInferenceModule
+            ci_mod = ConstraintInferenceModule()
+            ci_rep = ci_mod.diagnose(src_wm, eid_src, X_t, A_t, X_next)
+            bnd_shift = bool(ci_rep.decision == "CHANGED")
+            rho_bnd = float(ci_rep.prob_changed)
+        elif f_compat < self.min_compat_frac:
             bnd_shift = False
             rho_bnd = 0.0
         else:
