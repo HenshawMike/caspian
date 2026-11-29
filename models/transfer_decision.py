@@ -53,12 +53,16 @@ class TransferDecisionEngine:
         w_rew: float = 0.35,
         lambda_se: float = 0.25,
         min_compat_frac: float = 0.50,
+        decoupled_tr_adapt: bool = False,
+        identity_first_align: bool = False,
     ):
         self.n_cv_folds = int(n_cv_folds)
         self.w_dyn = float(w_dyn)
         self.w_rew = float(w_rew)
         self.lambda_se = float(lambda_se)
         self.min_compat_frac = float(min_compat_frac)
+        self.decoupled_tr_adapt = bool(decoupled_tr_adapt)
+        self.identity_first_align = bool(identity_first_align)
 
     @staticmethod
     def _clone_wm(
@@ -164,9 +168,22 @@ class TransferDecisionEngine:
             Q_diag = np.eye(K, dtype=float)
             c_diag = np.zeros((1, K), dtype=float)
             probe_wm = self._clone_wm(src_bytes, "uncertainty_guided", True, True)
-            _, dec_diag = probe_wm._evaluate_selective_transfer(
-                src_dyn, Z_t_diag, A_t, Z_n_diag, mode="uncertainty_guided"
-            )
+            if self.identity_first_align:
+                # Phase 19E First-Principles Fix (Identity-First Action-Contrast Evaluation):
+                # When r_sub <= 0.12 (exact same observation subspace), evaluate per-action Mahalanobis
+                # directly at (Q=I, c=0) first so >=2 mutated actions (U2) cannot corrupt Procrustes!
+                dec_id = self._evaluate_identity_compatibility(probe_wm, src_dyn, Z_t_diag, A_t, Z_n_diag)
+                n_id_compat = sum(1 for a_i in range(1, A) if dec_id["action_decisions"][a_i] == "TRANSFER")
+                if n_id_compat >= 2:
+                    dec_diag = dec_id
+                else:
+                    _, dec_diag = probe_wm._evaluate_selective_transfer(
+                        src_dyn, Z_t_diag, A_t, Z_n_diag, mode="uncertainty_guided"
+                    )
+            else:
+                _, dec_diag = probe_wm._evaluate_selective_transfer(
+                    src_dyn, Z_t_diag, A_t, Z_n_diag, mode="uncertainty_guided"
+                )
             # Check for genuine in-subspace orthogonal rotation (only if Q_hat substantially reduces MSE vs I)
             Psi_id = np.hstack([np.ones((len(Z_t_diag), 1), dtype=float), Z_t_diag])
             err_id = np.zeros(len(Z_t_diag), dtype=float)
@@ -405,6 +422,55 @@ class TransferDecisionEngine:
         )
         return out_wm, out_eid, report
 
+    @staticmethod
+    def _evaluate_identity_compatibility(
+        wm: CaspianWorldModel,
+        src_dyn,
+        Z_t: np.ndarray,
+        A_t: np.ndarray,
+        Z_next: np.ndarray,
+    ) -> Dict[str, Any]:
+        """Evaluate per-action Bayesian Mahalanobis compatibility strictly at identity (Q=I, c=0)."""
+        K = wm.n_latent
+        A = wm.n_actions
+        Psi_all = np.hstack([np.ones((len(Z_t), 1), dtype=float), Z_t])
+        Qe = src_dyn.Q_epi
+        action_decisions: List[str] = []
+        action_stats: List[float] = []
+        n_tr = 0
+        for a in range(A):
+            ia = np.where(A_t == a)[0]
+            if len(ia) < 3:
+                action_decisions.append("TRANSFER")
+                action_stats.append(0.0)
+                n_tr += 1
+                continue
+            Psi_a = Psi_all[ia]
+            res = Z_next[ia] - (Z_t[ia] + Psi_a @ src_dyn.theta_trans[a])
+            epi_diag = np.zeros((len(ia), K), dtype=float)
+            for k in range(K):
+                epi_diag[:, k] = np.maximum(np.einsum("ni,ij,nj->n", Psi_a, src_dyn.cov_trans[a, k], Psi_a), 0.0)
+            C_epi = np.einsum("ki,nk,kj->nij", Qe, epi_diag, Qe)
+            C_pred = C_epi + src_dyn.sigma_cov_trans[a].reshape(1, K, K) + 1e-4 * np.eye(K)
+            m2_vals = np.array([float(res[i] @ np.linalg.solve(C_pred[i], res[i])) / K for i in range(len(ia))])
+            stat = float(np.percentile(m2_vals, 35.0))
+            action_stats.append(round(stat, 4))
+            if stat <= 4.5:
+                action_decisions.append("TRANSFER")
+                n_tr += 1
+            elif stat <= 14.0 and len(ia) >= K + 2:
+                action_decisions.append("ADAPT")
+                n_tr += 1
+            else:
+                action_decisions.append("RECONSTRUCT")
+        return {
+            "mode": "identity_first",
+            "action_decisions": action_decisions,
+            "action_stats": action_stats,
+            "boundary_decision": "TRANSFER",
+            "n_actions_transferred": n_tr,
+        }
+
     def _fit_adapted_model(
         self,
         wm: CaspianWorldModel,
@@ -421,7 +487,134 @@ class TransferDecisionEngine:
     ) -> int:
         """Execute targeted component adaptation without falling into memory.retrieve's
         silent dynamics-shift blindness when repr_shift=False and rew_shift=False.
+        With decoupled_tr_adapt=True (Phase 19E), decouples fresh consequence-head fitting
+        from selective dynamics/boundary transfer whenever rew_shift=True (fixing U1 & U2!).
         """
+        if self.decoupled_tr_adapt and rew_shift:
+            # First-Principles Decoupled T-Transfer + Fresh R-Reconstruction (Phase 19E):
+            # 1. Fit fresh consequence head (core_gate=0.0 -> zero stale w_core contamination!)
+            #    preserving source W_adapter when not repr_shift, or fresh PCA W_adapter when repr_shift.
+            from models.memory import WorldEngram
+            from models.transfer_v3 import ModularTransferModelV3
+
+            src_eng = wm._get_engram(eid_src)
+            src_dyn = wm.dynamics[eid_src]
+            K = wm.n_latent
+            A = wm.n_actions
+
+            m_new = ModularTransferModelV3(wm.in_dim, K, seed=wm.seed + 97)
+            if not repr_shift:
+                # Keep exact source latent basis so identity dynamics transfer is 100% lossless!
+                m_new.x_mean = src_eng.model.x_mean.copy()
+                m_new.W_adapter = src_eng.model.W_adapter.copy()
+                m_new.b_adapter = src_eng.model.b_adapter.copy()
+                Z_n_new = wm.encode(X_next, eid=eid_src)
+                Z_t_new = wm.encode(X_t, eid=eid_src)
+            else:
+                m_new.fit_source(X_next, dE_t)
+                Z_n_new = (X_next - m_new.x_mean) @ m_new.W_adapter + m_new.b_adapter
+                Z_t_new = (X_t - m_new.x_mean) @ m_new.W_adapter + m_new.b_adapter
+
+            # Fit fresh EB consequence head on target (Z_n_new, dE_t) with core_gate=0.0
+            Phi_n = m_new._compute_phi(Z_n_new)
+            Psi_r = np.hstack([np.ones((len(Phi_n), 1), dtype=float), Phi_n])
+            th_r, cov_r, sig2_r, _ = wm._eb_linear_posterior(Psi_r, dE_t)
+            m_new.core_gate = 0.0
+            m_new.w_core = np.zeros_like(m_new.w_core)
+            m_new.b_core = np.zeros_like(m_new.b_core)
+            m_new.b_world = np.array([[th_r[0]]], dtype=float)
+            m_new.w_world = th_r[1:].reshape(-1, 1)
+
+            # Fit per-action direct cost residual cleanly on target
+            pred_r = Psi_r @ th_r
+            res_r = dE_t - pred_r
+            act_costs = np.zeros(A, dtype=float)
+            for a_i in range(A):
+                ia = np.where(A_t == a_i)[0]
+                if len(ia) >= 2:
+                    act_costs[a_i] = float(-np.mean(res_r[ia]))
+
+            # 2. Transfer compatible dynamics + boundary (identity-first when not repr_shift!)
+            if not repr_shift and self.identity_first_align:
+                dec_id = self._evaluate_identity_compatibility(wm, src_dyn, Z_t_new, A_t, Z_n_new)
+                dZ_new = Z_n_new - Z_t_new
+                Psi_all = np.hstack([np.ones((len(Z_t_new), 1), dtype=float), Z_t_new])
+                theta_out = src_dyn.theta_trans.copy()
+                cov_out = src_dyn.cov_trans.copy()
+                sig_cov_out = src_dyn.sigma_cov_trans.copy()
+                sig2_out = src_dyn.sigma2_trans.copy()
+                for a_i, dec in enumerate(dec_id["action_decisions"]):
+                    ia = np.where(A_t == a_i)[0]
+                    if dec != "TRANSFER" and len(ia) >= 3:
+                        for k in range(K):
+                            th_t, cv_t, sg_t, _ = wm._eb_linear_posterior(Psi_all[ia], dZ_new[ia, k])
+                            theta_out[a_i, :, k] = th_t
+                            cov_out[a_i, k] = cv_t
+                            sig2_out[a_i, k] = sg_t
+                        sig_cov_out[a_i] = np.diag(sig2_out[a_i])
+                # Apply Correction B balanced covariance cap
+                tr_traces = [
+                    float(np.sum([np.trace(cov_out[a_i, k]) for k in range(K)]))
+                    for a_i, dec in enumerate(dec_id["action_decisions"]) if dec == "TRANSFER"
+                ]
+                if tr_traces:
+                    max_al = 4.0 * max(float(np.median(tr_traces)), 1e-6)
+                    for a_i, dec in enumerate(dec_id["action_decisions"]):
+                        if dec != "TRANSFER":
+                            tr_a = float(np.sum([np.trace(cov_out[a_i, k]) for k in range(K)]))
+                            if tr_a > max_al:
+                                cov_out[a_i] *= (max_al / tr_a)
+                xfer_res = {
+                    "theta_trans": theta_out,
+                    "cov_trans": cov_out,
+                    "sigma_cov_trans": sig_cov_out,
+                    "sigma2_trans": sig2_out,
+                    "Q_epi": src_dyn.Q_epi.copy(),
+                    "U_box": src_dyn.U_box.copy(),
+                    "z_min": src_dyn.z_min.copy(),
+                    "z_max": src_dyn.z_max.copy(),
+                }
+                decs = dec_id
+            else:
+                xfer_res, decs = wm._evaluate_selective_transfer(
+                    src_dyn, Z_t_new, A_t, Z_n_new, mode="uncertainty_guided"
+                )
+
+            wm.last_transfer_decisions = decs
+            new_eid = len(wm.memory.engrams)
+            wm.memory.engrams.append(
+                WorldEngram(engram_id=new_eid, model=m_new, sigma2_ref=float(sig2_r), source_engram_id=eid_src)
+            )
+            wm.memory.active_engram_id = new_eid
+            from models.world_model import BayesianDynamicsEngram
+            z_mean = np.mean(Z_n_new, axis=0)
+            z_cov_inv = np.linalg.inv(np.cov(Z_n_new.T) + 0.1 * np.eye(K))
+            wm.dynamics[new_eid] = BayesianDynamicsEngram(
+                engram_id=new_eid,
+                n_actions=A,
+                n_latent=K,
+                psi_dim=K + 1,
+                theta_trans=xfer_res["theta_trans"],
+                cov_trans=xfer_res["cov_trans"],
+                sigma2_trans=xfer_res["sigma2_trans"],
+                causal_action_mask=src_dyn.causal_action_mask.copy(),
+                cov_outcome=cov_r,
+                sigma2_outcome=float(sig2_r),
+                action_costs=act_costs,
+                z_min=xfer_res["z_min"],
+                z_max=xfer_res["z_max"],
+                U_box=xfer_res["U_box"],
+                z_mean=z_mean,
+                z_cov_inv=z_cov_inv,
+                basis_version=1,
+                W_basis=m_new.W_adapter.copy(),
+                x_mean_basis=m_new.x_mean.copy(),
+                b_basis=m_new.b_adapter.copy(),
+                sigma_cov_trans=xfer_res["sigma_cov_trans"],
+                Q_epi=xfer_res["Q_epi"],
+            )
+            return new_eid
+
         if not repr_shift and not rew_shift and (dyn_shift or bnd_shift):
             # Dynamics-only or boundary-only shift in SAME subspace with SAME reward!
             # Bypass memory.retrieve early-return and selectively adapt dynamics/boundary in-place!
