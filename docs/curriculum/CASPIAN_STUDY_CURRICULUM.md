@@ -400,6 +400,24 @@ Phase 19D derived a unified decision-theoretic transfer engine (TransferDecision
 
 ---
 
+## Phase 19E: Decoupled T/R Component Transfer & Identity-First Action-Contrast Alignment
+
+**Linked Codebase Files:** `models/transfer_decision.py, experiments/phase19e_experiments.py, tests/test_phase19e.py, docs/CSP-P19E-E001.docx`
+
+Phase 19E diagnosed WHY Phase 19D's ADAPT path failed on unseen U1_repr_rew_bnd and U2_dyn_rew, synthesizing first principles with Yann LeCun, Randall Balestriero & Kerda Varaku's 'Counterfactual World Models: JEPAs That Reason About What If' (arXiv:2611.24778, Nov 2026):
+
+1. Decoupled T-Transfer + Fresh R-Reconstruction (decoupled_tr_adapt=True): When rew_shift=True and dynamics remain compatible (f_compat >= 0.50), coupling representation alignment to a stale consequence core w_core corrupts reward prediction (U1). Fitting a fresh EB consequence head (core_gate=0.0) while transferring compatible dynamics Theta_trans and boundary box (U_box, l, u) unlocks 100% of T_s without contaminating R_t.
+
+2. Identity-First Action-Contrast Compatibility (identity_first_align=True): Inspired by action-contrast invariance in arXiv:2611.24778, when r_sub <= 0.12 (exact same observation subspace), evaluating per-action Mahalanobis directly at (Q=I, c=0) first prevents >=2 mutated actions (U2) from corrupting Leave-One-Action-Out Procrustes into rotating away from the identity frame.
+
+**Empirical Evidence:** Report CSP-P19E-E001 (disjoint confirmatory seeds 361–380, n=20): 5/6 MET — P19E-H1 MET (unseen U1–U3 acceptance acc jumped from 45.0% to 90.0%, beating Phase 19D by +13.05 pts Holm p=0.0011, U3 19/20 REJECT with 0 negative transfer), P19E-H2 MET (U1 +31.64 vs P19C & -39.9% loss vs scratch; U2 +39.12 vs P19C 20/20 wins & -55.4% loss vs scratch), P19E-H3 MET (core 89.4% bin, 85.6% 4-way, 20/20 wins vs scratch +25.07), P19E-H5 MET (AUROC 0.8760, Brier 0.1276, ECE 0.1131), P19E-H6 MET (692 ms total — 42% faster than 19D, 0.0 det_diff, 0 AST violations). P19E-H4 NOT MET solely on sparse-contact bnd_shift F1=0.2692 (confirming Theorem 4 conditional boundary identifiability).
+
+### Viva / Defense Q&A
+- **Q: How does Yann LeCun's boat-and-current paper (arXiv:2611.24778) relate to Phase 19E, and where does it NOT apply?**
+  - **A:** Its core insight—that action contrasts f(z_t, a') - f(z_t, a) remain invariant under additive environmental shifts—directly motivates decoupling dynamics transfer from shifted reward heads (U1) and checking identity-frame action-contrast compatibility before Procrustes (U2). However, Residual Reuse alone cannot handle non-isomorphic action-contrast changes (U3), where global REJECT remains mathematically necessary.
+
+---
+
 ## Forward Curriculum Expansion Roadmap (Phases 18–20)
 
 - **Phase 20 — Integrated System Validation & Research Consolidation** (`research/ontology, research/architecture, research/learning-mechanisms`): End-to-end integration benchmark incorporating interior-weighted Procrustes & balanced-covariance planning, full component ablations, literature synthesis, and final technical research paper.
