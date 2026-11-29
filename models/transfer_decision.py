@@ -41,6 +41,8 @@ class TransferDecisionReport:
     action_decisions: List[str]
     boundary_decision: str
     compute_ms: Dict[str, float]
+    boundary_status: str = "UNCHANGED"    # CHANGED | UNCHANGED | INSUFFICIENT_EVIDENCE
+    boundary_reason: str = "legacy_heuristic"
 
 
 class TransferDecisionEngine:
@@ -56,6 +58,8 @@ class TransferDecisionEngine:
         decoupled_tr_adapt: bool = False,
         identity_first_align: bool = False,
         use_constraint_inference: bool = False,
+        compatibility_gated_constraint_inference: bool = False,
+        constraint_mechanism: str = "m5",
     ):
         self.n_cv_folds = int(n_cv_folds)
         self.w_dyn = float(w_dyn)
@@ -65,6 +69,8 @@ class TransferDecisionEngine:
         self.decoupled_tr_adapt = bool(decoupled_tr_adapt)
         self.identity_first_align = bool(identity_first_align)
         self.use_constraint_inference = bool(use_constraint_inference)
+        self.compatibility_gated_constraint_inference = bool(compatibility_gated_constraint_inference)
+        self.constraint_mechanism = str(constraint_mechanism)
 
     @staticmethod
     def _clone_wm(
@@ -241,16 +247,36 @@ class TransferDecisionEngine:
             rew_shift = bool(rho_rew > 12.0)
 
         # --- 4. Boundary-Constraint Invariant (rho_bnd) ---
-        if self.use_constraint_inference:
-            # Phase 19F Stage D: Decoupled ConstraintInferenceModule (M2 + M4 asymmetric corroboration + 3-way abstention)
+        if self.compatibility_gated_constraint_inference:
+            # Phase 19F Stage F (M6): Compatibility-Gated Constraint Inference.
+            # Enforces structural identifiability precondition f_compat >= min_compat_frac;
+            # abstains explicitly with INSUFFICIENT_EVIDENCE (never collapsing to UNCHANGED)
+            # when source and target representations are non-isomorphic.
             from models.constraint_inference import ConstraintInferenceModule
-            ci_mod = ConstraintInferenceModule()
+            ci_mod = ConstraintInferenceModule(mechanism=self.constraint_mechanism)
+            ci_rep = ci_mod.diagnose(
+                src_wm, eid_src, X_t, A_t, X_next,
+                f_compat=f_compat,
+                min_compat_frac=self.min_compat_frac,
+            )
+            boundary_status = str(ci_rep.decision)
+            boundary_reason = str(ci_rep.reason)
+            bnd_shift = bool(boundary_status == "CHANGED")
+            rho_bnd = float(ci_rep.prob_changed)
+        elif self.use_constraint_inference:
+            # Phase 19F Stage D (M5 ungated): Decoupled ConstraintInferenceModule
+            from models.constraint_inference import ConstraintInferenceModule
+            ci_mod = ConstraintInferenceModule(mechanism=self.constraint_mechanism)
             ci_rep = ci_mod.diagnose(src_wm, eid_src, X_t, A_t, X_next)
-            bnd_shift = bool(ci_rep.decision == "CHANGED")
+            boundary_status = str(ci_rep.decision)
+            boundary_reason = str(ci_rep.reason)
+            bnd_shift = bool(boundary_status == "CHANGED")
             rho_bnd = float(ci_rep.prob_changed)
         elif f_compat < self.min_compat_frac:
             bnd_shift = False
             rho_bnd = 0.0
+            boundary_status = "INSUFFICIENT_EVIDENCE"
+            boundary_reason = "legacy_incompatible"
         else:
             V_tgt_box = z_next_in_src @ src_dyn.U_box
             viol_hi = float(np.max(V_tgt_box - src_dyn.z_max.reshape(1, -1)))
@@ -280,6 +306,8 @@ class TransferDecisionEngine:
                 span_shrink = 0.0
             bnd_shift = bool(max_viol > 0.45 or (bnd_tighten_gain > 0.55 and span_shrink > 0.45))
             rho_bnd = max(max_viol, bnd_tighten_gain)
+            boundary_status = "CHANGED" if bnd_shift else "UNCHANGED"
+            boundary_reason = "legacy_heuristic"
 
         diagnosis = {
             "repr_shift": repr_shift,
@@ -427,6 +455,8 @@ class TransferDecisionEngine:
                 "execution_ms": round(exec_ms, 3),
                 "total_decision_adapt_ms": round(diag_ms + cv_ms + exec_ms, 3),
             },
+            boundary_status=boundary_status,
+            boundary_reason=boundary_reason,
         )
         return out_wm, out_eid, report
 
