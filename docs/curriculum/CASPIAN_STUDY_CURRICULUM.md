@@ -418,6 +418,26 @@ Phase 19E diagnosed WHY Phase 19D's ADAPT path failed on unseen U1_repr_rew_bnd 
 
 ---
 
+## Phase 19F: Decoupled Constraint Inference, Dynamics vs. Constraints Separation & Insufficient-Evidence Abstention
+
+**Linked Codebase Files:** `models/constraint_inference.py, experiments/phase19f_stage_bc.py, experiments/phase19f_stage_e.py, tests/test_phase19f.py, docs/CSP-P19F-E001.docx`
+
+Phase 19F investigated constraint discovery from first principles (Dynamics != Constraints; g(s) <= 0):
+
+1. Stage A Forensic Diagnosis disproved the sparse-contact assumption on Phase 19E C5/C6 (median 17–21 wall contacts/40) and isolated a discontinuous global MSE gate (mse_src_bnd > 0.012) plus dynamics/constraint conflation.
+
+2. Stage B/C Observability & Mechanism Comparison proved pure reachability support (M3) fails (45–73% FPR, 0% zero-contact abstention), while face-level one-sided residual (M2) and wall-directed action-contrast truncation (M4) are strongly correlated (r=0.885) yet complementary.
+
+3. Stage D/E implemented standalone ConstraintInferenceModule (M5) decoupling per-face constraint inference (mutated-action filtering via 25th-percentile interior residual + wall-pileup consistency) from 3-way comparative diagnosis {CHANGED, UNCHANGED, INSUFFICIENT_EVIDENCE} gated on probe count, face coverage, and action diversity.
+
+**Empirical Evidence:** Report CSP-P19F-E001 (locked confirmatory seeds 391–410, n=20): 5/6 MET — P19F-H1 (Stage C F1=0.9508 vs M0 0.4337, Recall=96.7%, latency=12.2 steps), P19F-H2 (FPR=10.0%, C01_dyn_only 2/20), P19F-H3 (40/40 = 100% zero-contact INSUFFICIENT_EVIDENCE, Stage B F1=0.9639, Brier=0.0463), P19F-H4 (Stage C Brier=0.0460, ECE=0.0765), P19F-H6 (0.982 ms overhead, 0.0 det_diff, 0 AST violations). P19F-H5 NOT MET solely because M5 ran on non-isomorphic C7 before the f_compat < 0.50 gate (18/20 FP on C7), while hitting 20/20 on C5, 18/20 on C6, raising bnd_shift F1 2.69x (0.2692->0.7238), Macro-F1 to 0.8596, and maintaining 0.00 C7 negative transfer.
+
+### Viva / Defense Q&A
+- **Q: Why did pure reachability support (M3) fail so badly on both Stage B and Stage C?**
+  - **A:** Because finite 40-step trajectories rarely visit every extreme corner of a 4D state space. Reachability support alone cannot distinguish unvisited permitted space (zero contact) from prohibited space (a wall), causing 72.5% FPR in Stage B and 45.0% FPR in Stage C.
+
+---
+
 ## Forward Curriculum Expansion Roadmap (Phases 18–20)
 
 - **Phase 20 — Integrated System Validation & Research Consolidation** (`research/ontology, research/architecture, research/learning-mechanisms`): End-to-end integration benchmark incorporating interior-weighted Procrustes & balanced-covariance planning, full component ablations, literature synthesis, and final technical research paper.
