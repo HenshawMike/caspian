@@ -57,9 +57,9 @@ class AlignmentUncertaintyReport:
     repr_shift: bool
     offset_identifiable: bool
     rotation_identifiable: bool
-    sigma_c_fisher: np.ndarray        # (K, K) Cramér-Rao / WLS covariance of c_hat
+    sigma_c_fisher: np.ndarray        # (K, K) Cramér-Rao / WLS covariance of c_hat (joint marginal when joint=True)
     sigma_c_sandwich: np.ndarray      # (K, K) exact sandwich covariance of ridge-OLS c_hat
-    sigma_omega: np.ndarray           # (d, d) Lie-algebra so(K) rotation covariance
+    sigma_omega: np.ndarray           # (d, d) Lie-algebra so(K) rotation covariance (joint marginal when joint=True)
     sigma_align_dyn: np.ndarray       # (N, K, K) per-transition dynamics alignment covariance
     sigma_pos_box_diag: np.ndarray    # (K,) per-face position std from alignment uncertainty in U_box frame
     cond_info_c: float
@@ -67,6 +67,9 @@ class AlignmentUncertaintyReport:
     rank_info_c: int
     rank_info_omega: int
     reason: str = "ok"
+    sigma_joint: Optional[np.ndarray] = None  # (K+d, K+d) joint Fisher inverse for theta=[c, omega]
+    max_cross_corr_c_omega: float = 0.0
+    pca_subspace_var: float = 0.0             # Davis-Kahan PCA subspace perturbation variance (0 when noiseless)
 
 
 @dataclass
@@ -327,6 +330,35 @@ def _so_k_basis(K: int) -> np.ndarray:
     return np.asarray(basis, dtype=float)  # (d, K, K)
 
 
+def estimate_pca_subspace_variance(X_obs: np.ndarray, K: int) -> float:
+    """First-order Davis-Kahan / Anderson asymptotic PCA subspace perturbation variance.
+
+    Given centered observations X_obs (N, D) with sample covariance eigenvalues lambda_1 >= ... >= lambda_D:
+    - Trailing eigenvalues lambda_{K+1..D} estimate orthogonal observation noise variance sigma_perp^2.
+    - When observations lie noiselessly in a K-dim subspace (sigma_perp^2 ~ 0), returns 0.0.
+    - When orthogonal sensor noise is present, returns:
+          Var_PCA = (sigma_perp^2 / N) * mean_{k <= K} [ lambda_k / (lambda_k - sigma_perp^2)^2 ]
+      providing a scale-consistent subspace perturbation variance (units of squared latent coords).
+    """
+    X = np.asarray(X_obs, dtype=float)
+    N, D = X.shape
+    if D <= K or N <= K + 1:
+        return 0.0
+    Xc = X - np.mean(X, axis=0, keepdims=True)
+    _, svals, _ = np.linalg.svd(Xc, full_matrices=False)
+    eigs = (svals ** 2) / max(N - 1, 1)
+    if len(eigs) <= K:
+        return 0.0
+    sig2_perp = float(np.mean(eigs[K:]))
+    if sig2_perp <= 1e-12 * max(float(eigs[0]), 1e-12):
+        return 0.0
+    sig_eigs = eigs[:K]
+    gaps = np.maximum(sig_eigs - sig2_perp, 1e-6 * max(float(sig_eigs[0]), 1e-6))
+    # Dimensionless angular perturbation variance multiplied by mean signal variance -> latent coord^2
+    ang_var = float((sig2_perp / max(N, 1)) * np.mean(sig_eigs / (gaps ** 2)))
+    return float(ang_var * float(np.mean(sig_eigs)))
+
+
 def estimate_alignment_uncertainty(
     dyn_tgt: Dict[str, Any],
     Z_t: np.ndarray,
@@ -337,23 +369,24 @@ def estimate_alignment_uncertainty(
     weights: Optional[np.ndarray] = None,
     ridge_lambda: float = 0.0,
     max_cond: float = 1e8,
+    use_joint_fisher: bool = True,
+    X_obs: Optional[np.ndarray] = None,
 ) -> AlignmentUncertaintyReport:
     """Compute analytical alignment covariance (Sigma_c, Sigma_omega) strictly from the SOURCE noise model.
 
     Safeguard C: Target mismatch residuals NEVER enter this calculation, so non-isomorphic worlds
     (C7/C7b) cannot inflate alignment uncertainty to become falsely compatible.
 
-    Safeguard A: Computes BOTH:
-      - `sigma_c_fisher = I(c)^{-1}` (exact Cramér-Rao / WLS covariance when ridge_lambda = 0)
-      - `sigma_c_sandwich = H^{-1} (sum w_i^2 D_i Sigma_pred,i D_i^T) H^{-1}` (exact sampling
-        covariance for ridge-regularized unweighted OLS c_hat with H = sum w_i^2 D_i D_i^T + ridge_lambda I).
+    Stage C Upgrade (Joint Fisher Information I([c, omega])):
+    When `use_joint_fisher=True`, forms the full (K+d)x(K+d) joint Fisher information matrix
+    accounting for cross-covariance I_{c, omega} between translation and Lie-algebra rotation,
+    and optionally adds Davis-Kahan PCA subspace variance when noisy X_obs is provided.
     """
     Z_arr = np.asarray(Z_t, dtype=float)
     A_arr = np.asarray(A_t, dtype=int).reshape(-1)
     N, K = Z_arr.shape
     d = K * (K - 1) // 2
     c_row = np.asarray(c_hat, dtype=float).reshape(1, K)
-    Q = np.asarray(Q_hat, dtype=float)
 
     if not repr_shift:
         return AlignmentUncertaintyReport(
@@ -370,42 +403,84 @@ def estimate_alignment_uncertainty(
             rank_info_c=K,
             rank_info_omega=d,
             reason="same_subspace_exact",
+            sigma_joint=np.zeros((K + d, K + d), dtype=float),
+            max_cross_corr_c_omega=0.0,
+            pca_subspace_var=0.0,
         )
 
     w = np.ones(N, dtype=float) if weights is None else np.asarray(weights, dtype=float).reshape(-1)
     C_pred, _, _ = compute_predictive_covariance(dyn_tgt, Z_arr, A_arr, max_cond=max_cond)
     theta_t = np.asarray(dyn_tgt["theta_trans"], dtype=float)  # (A, K+1, K)
-    U_box_t = np.asarray(dyn_tgt["U_box"], dtype=float)        # (K, K) already = Q^T @ U_box_src
+    U_box_t = np.asarray(dyn_tgt["U_box"], dtype=float)        # (K, K) = Q^T @ U_box_src
+    E_basis = _so_k_basis(K)                                   # (d, K, K)
+    Z_centered = Z_arr - c_row
+    pca_var = estimate_pca_subspace_variance(X_obs, K) if X_obs is not None else 0.0
 
-    # --- 4A. Offset Information Matrix I(c) & Exact Sandwich Covariance ---
-    # Model in target coordinates: dZ_i = (Z_i - c) D_i + b_i + eps_i  =>  d(dZ_i)/dc = -D_i
-    I_c = np.zeros((K, K), dtype=float)
+    I_joint = np.zeros((K + d, K + d), dtype=float)
     H_ols = float(ridge_lambda) * np.eye(K, dtype=float)
     M_sand = np.zeros((K, K), dtype=float)
+    J_dyn_all = np.zeros((N, K, d), dtype=float)
+    J_full_all = np.zeros((N, K, K + d), dtype=float)
 
     for i in range(N):
-        if w[i] <= 0.0:
-            continue
-        D_i = theta_t[A_arr[i], 1:, :]  # (K, K) in target coordinates
-        vr = validate_and_symmetrize_cov(C_pred[i], max_cond=max_cond)
-        if vr.valid and vr.cho is not None:
-            # I_c += w_i * D_i @ Sigma_pred^{-1} @ D_i^T  (row-vector convention: c @ D_i => Jacobian wrt c is D_i^T)
-            Sig_inv_Dt = cho_solve(vr.cho, D_i.T, check_finite=False)
-            I_c += w[i] * (D_i @ Sig_inv_Dt)
-        H_ols += (w[i] ** 2) * (D_i @ D_i.T)
-        M_sand += (w[i] ** 2) * (D_i @ C_pred[i] @ D_i.T)
+        a_i = A_arr[i]
+        D_i = theta_t[a_i, 1:, :]     # (K, K)
+        b_i = theta_t[a_i, 0, :]      # (K,)
+        dz_hat = Z_arr[i] @ D_i + b_i # (K,)
+        J_c = -D_i.T                  # (K, K) Jacobian of column-vector dz_hat wrt column-vector c
+        J_om = np.zeros((K, d), dtype=float)
+        for m in range(d):
+            Em = E_basis[m]
+            J_om[:, m] = (dz_hat @ Em) - ((Z_centered[i] @ Em) @ D_i)
+        J_dyn_all[i] = J_om
+        J_full = np.hstack([J_c, J_om])  # (K, K+d)
+        J_full_all[i] = J_full
+        if w[i] > 0.0:
+            vr = validate_and_symmetrize_cov(C_pred[i], max_cond=max_cond)
+            if vr.valid and vr.cho is not None:
+                Sig_inv_J = cho_solve(vr.cho, J_full, check_finite=False)
+                I_joint += w[i] * (J_full.T @ Sig_inv_J)
+            H_ols += (w[i] ** 2) * (D_i @ D_i.T)
+            M_sand += (w[i] ** 2) * (D_i @ C_pred[i] @ D_i.T)
 
-    I_c = 0.5 * (I_c + I_c.T)
+    I_joint = 0.5 * (I_joint + I_joint.T)
+    I_c = I_joint[:K, :K]
+    I_om = I_joint[K:, K:]
+
     eigs_c = np.linalg.eigvalsh(I_c)
     rank_c = int(np.sum(eigs_c > 1e-10 * max(float(eigs_c[-1]), 1e-12)))
     vr_ic = validate_and_symmetrize_cov(I_c, max_cond=max_cond)
     offset_ok = bool(rank_c == K and vr_ic.valid and vr_ic.cho is not None)
 
-    if offset_ok and vr_ic.cho is not None:
-        sigma_c_fisher = cho_solve(vr_ic.cho, np.eye(K, dtype=float), check_finite=False)
-        sigma_c_fisher = 0.5 * (sigma_c_fisher + sigma_c_fisher.T)
+    eigs_om = np.linalg.eigvalsh(I_om)
+    rank_om = int(np.sum(eigs_om > 1e-10 * max(float(eigs_om[-1]), 1e-12)))
+    vr_iom = validate_and_symmetrize_cov(I_om, max_cond=max_cond)
+    rot_ok = bool(rank_om == d and vr_iom.valid and vr_iom.cho is not None)
+
+    vr_ij = validate_and_symmetrize_cov(I_joint, max_cond=max_cond)
+    joint_ok = bool(use_joint_fisher and offset_ok and rot_ok and vr_ij.valid and vr_ij.cho is not None)
+
+    sigma_joint: Optional[np.ndarray] = None
+    max_cross_corr = 0.0
+    if joint_ok and vr_ij.cho is not None:
+        sigma_joint = cho_solve(vr_ij.cho, np.eye(K + d, dtype=float), check_finite=False)
+        sigma_joint = 0.5 * (sigma_joint + sigma_joint.T)
+        sigma_c_fisher = sigma_joint[:K, :K].copy()
+        sigma_omega = sigma_joint[K:, K:].copy()
+        sd_j = np.sqrt(np.maximum(np.diag(sigma_joint), 1e-30))
+        corr_j = sigma_joint / np.outer(sd_j, sd_j)
+        max_cross_corr = float(np.max(np.abs(corr_j[:K, K:])))
     else:
-        sigma_c_fisher = np.full((K, K), float("inf"), dtype=float)
+        if offset_ok and vr_ic.cho is not None:
+            sigma_c_fisher = cho_solve(vr_ic.cho, np.eye(K, dtype=float), check_finite=False)
+            sigma_c_fisher = 0.5 * (sigma_c_fisher + sigma_c_fisher.T)
+        else:
+            sigma_c_fisher = np.full((K, K), float("inf"), dtype=float)
+        if rot_ok and vr_iom.cho is not None:
+            sigma_omega = cho_solve(vr_iom.cho, np.eye(d, dtype=float), check_finite=False)
+            sigma_omega = 0.5 * (sigma_omega + sigma_omega.T)
+        else:
+            sigma_omega = np.full((d, d), float("inf"), dtype=float)
 
     vr_h = validate_and_symmetrize_cov(H_ols, max_cond=max_cond)
     if vr_h.valid and vr_h.cho is not None:
@@ -417,65 +492,34 @@ def estimate_alignment_uncertainty(
 
     sigma_c_use = sigma_c_sandwich if ridge_lambda > 0.0 else sigma_c_fisher
 
-    # --- 4B. Lie-Algebra so(K) Rotation Information Matrix I(omega) ---
-    E_basis = _so_k_basis(K)  # (d, K, K)
-    I_om = np.zeros((d, d), dtype=float)
-    J_dyn_all = np.zeros((N, K, d), dtype=float)
-    Z_centered = Z_arr - c_row  # (N, K)
-
-    for i in range(N):
-        a_i = A_arr[i]
-        D_i = theta_t[a_i, 1:, :]     # (K, K)
-        b_i = theta_t[a_i, 0, :]      # (K,)
-        dz_hat = Z_arr[i] @ D_i + b_i # (K,)
-        # Analytical Jacobian of dz_hat(Q exp(Omega)) wrt omega_m at Omega=0:
-        # d(dz_hat)/d(omega_m) = dz_hat @ E_m - (z_i - c) @ E_m @ D_i
-        J_i = np.zeros((K, d), dtype=float)
-        for m in range(d):
-            Em = E_basis[m]
-            J_i[:, m] = (dz_hat @ Em) - ((Z_centered[i] @ Em) @ D_i)
-        J_dyn_all[i] = J_i
-        if w[i] > 0.0:
-            vr = validate_and_symmetrize_cov(C_pred[i], max_cond=max_cond)
-            if vr.valid and vr.cho is not None:
-                Sig_inv_J = cho_solve(vr.cho, J_i, check_finite=False)
-                I_om += w[i] * (J_i.T @ Sig_inv_J)
-
-    I_om = 0.5 * (I_om + I_om.T)
-    eigs_om = np.linalg.eigvalsh(I_om)
-    rank_om = int(np.sum(eigs_om > 1e-10 * max(float(eigs_om[-1]), 1e-12)))
-    vr_iom = validate_and_symmetrize_cov(I_om, max_cond=max_cond)
-    rot_ok = bool(rank_om == d and vr_iom.valid and vr_iom.cho is not None)
-
-    if rot_ok and vr_iom.cho is not None:
-        sigma_omega = cho_solve(vr_iom.cho, np.eye(d, dtype=float), check_finite=False)
-        sigma_omega = 0.5 * (sigma_omega + sigma_omega.T)
-    else:
-        sigma_omega = np.full((d, d), float("inf"), dtype=float)
-
-    # --- 4C. Propagate (Sigma_c, Sigma_omega) into Dynamics Residuals & Box-Frame Positions ---
     sigma_align_dyn = np.zeros((N, K, K), dtype=float)
     pos_var_box = np.zeros(K, dtype=float)
 
     if offset_ok and rot_ok:
-        # Offset variance projected into source box-normal frame: U_box_t^T @ Sigma_c @ U_box_t
         cov_c_box = U_box_t.T @ sigma_c_use @ U_box_t
-        pos_var_box += np.maximum(np.diag(cov_c_box), 0.0)
+        pos_var_box += np.maximum(np.diag(cov_c_box), 0.0) + pca_var
 
         rot_pos_vars = np.zeros((N, K), dtype=float)
         for i in range(N):
-            D_i = theta_t[A_arr[i], 1:, :]
-            cov_c_dyn = D_i.T @ sigma_c_use @ D_i
-            cov_r_dyn = J_dyn_all[i] @ sigma_omega @ J_dyn_all[i].T
-            S_ai = cov_c_dyn + cov_r_dyn
+            if joint_ok and sigma_joint is not None and ridge_lambda == 0.0:
+                S_ai = J_full_all[i] @ sigma_joint @ J_full_all[i].T
+            else:
+                D_i = theta_t[A_arr[i], 1:, :]
+                S_ai = (D_i.T @ sigma_c_use @ D_i) + (J_dyn_all[i] @ sigma_omega @ J_dyn_all[i].T)
+            if pca_var > 0.0:
+                S_ai = S_ai + pca_var * np.eye(K, dtype=float)
             sigma_align_dyn[i] = 0.5 * (S_ai + S_ai.T)
 
-            # Position rotation Jacobian in target frame: d(z_src)/d(omega_m) -> in box frame: -(z_i - c) @ E_m @ U_box_t
             J_pos_box = np.zeros((K, d), dtype=float)
             for m in range(d):
                 J_pos_box[:, m] = -((Z_centered[i] @ E_basis[m]) @ U_box_t)
-            cov_r_pos_box = J_pos_box @ sigma_omega @ J_pos_box.T
-            rot_pos_vars[i] = np.maximum(np.diag(cov_r_pos_box), 0.0)
+            if joint_ok and sigma_joint is not None and ridge_lambda == 0.0:
+                J_pos_full = np.hstack([-U_box_t.T, J_pos_box])  # (K, K+d)
+                cov_pos_i = J_pos_full @ sigma_joint @ J_pos_full.T
+                rot_pos_vars[i] = np.maximum(np.diag(cov_pos_i) - np.diag(cov_c_box), 0.0)
+            else:
+                cov_r_pos_box = J_pos_box @ sigma_omega @ J_pos_box.T
+                rot_pos_vars[i] = np.maximum(np.diag(cov_r_pos_box), 0.0)
         pos_var_box += np.median(rot_pos_vars, axis=0)
         reason = "ok"
     else:
@@ -490,12 +534,15 @@ def estimate_alignment_uncertainty(
         sigma_c_sandwich=sigma_c_sandwich,
         sigma_omega=sigma_omega,
         sigma_align_dyn=sigma_align_dyn,
-        sigma_pos_box_diag=np.sqrt(pos_var_box),
+        sigma_pos_box_diag=np.sqrt(np.maximum(pos_var_box, 0.0)),
         cond_info_c=vr_ic.cond,
         cond_info_omega=vr_iom.cond,
         rank_info_c=rank_c,
         rank_info_omega=rank_om,
         reason=reason,
+        sigma_joint=sigma_joint,
+        max_cross_corr_c_omega=round(max_cross_corr, 4),
+        pca_subspace_var=pca_var,
     )
 
 
@@ -516,6 +563,8 @@ def evaluate_probabilistic_compatibility(
     min_action_samples: int = 3,
     ridge_lambda: float = 0.0,
     max_cond: float = 1e8,
+    propagate_alignment_uncertainty: bool = True,
+    X_obs: Optional[np.ndarray] = None,
 ) -> ProbabilisticCompatibilityReport:
     """Evaluate per-action and global dynamics compatibility using scale-invariant Cholesky
     Mahalanobis statistics with source-derived alignment uncertainty propagation.
@@ -536,9 +585,13 @@ def evaluate_probabilistic_compatibility(
     )
     C_pred, max_cond_pred, valid_pred = compute_predictive_covariance(dyn_tgt, Z_arr, A_arr, max_cond=max_cond)
     align_rep = estimate_alignment_uncertainty(
-        dyn_tgt, Z_arr, A_arr, Q_hat, c_hat, repr_shift=repr_shift,
-        ridge_lambda=ridge_lambda, max_cond=max_cond,
+        dyn_tgt, Z_arr, A_arr, Q_hat, c_hat,
+        repr_shift=(repr_shift and propagate_alignment_uncertainty),
+        ridge_lambda=ridge_lambda, max_cond=max_cond, X_obs=X_obs,
     )
+    if repr_shift and not propagate_alignment_uncertainty:
+        # Preserve repr_shift=True so downstream constraint comparator still transforms dynamics by (Q_hat, c_hat)
+        align_rep.repr_shift = True
 
     if not valid_pred:
         return ProbabilisticCompatibilityReport(
@@ -785,3 +838,440 @@ def compare_constraints_probabilistic(
         top_reason = reasons[0] if reasons else "insufficient_boundary_contact"
         return ProbabilisticConstraintReport("INSUFFICIENT_EVIDENCE", top_reason, round(max_z_all, 4), n_verified_tested, per_face)
     return ProbabilisticConstraintReport("UNCHANGED", "sufficient_evidence_unchanged", round(max_z_all, 4), n_verified_tested, per_face)
+
+
+# ---------------------------------------------------------------------------
+# 7. Stage C: Formal 3-Class Latent-Variable Mixture Generalized EM Engine
+# ---------------------------------------------------------------------------
+
+@dataclass
+class IterationTrace:
+    iteration: int
+    obs_loglik: float
+    delta_loglik: float
+    delta_Q: float
+    delta_c: float
+    delta_resp: float
+    sum_w_int: float
+    n_eff_int: float
+    f_compat: float
+    pi: Tuple[float, float, float]
+
+
+@dataclass
+class IterativeInferenceReport:
+    Q_final: np.ndarray
+    c_final: np.ndarray
+    responsibilities: np.ndarray              # (N, 3): [r_int, r_bnd, r_mut], rows sum to 1
+    pi_final: Tuple[float, float, float]
+    compat_report: ProbabilisticCompatibilityReport
+    constraint_report: ProbabilisticConstraintReport
+    iterations_run: int
+    converged: bool
+    oscillating: bool
+    diverging: bool
+    degenerate_responsibilities: bool
+    singular_update: bool
+    stop_reason: str
+    trace: List[IterationTrace] = field(default_factory=list)
+
+
+def _log_mvn_pdf_cho(r: np.ndarray, vr: CovarianceValidationResult) -> float:
+    """Exact log N(r | 0, Sigma) using validated Cholesky factor L (Sigma = L L^T)."""
+    if not vr.valid or vr.cho is None:
+        return -1e6
+    L, _ = vr.cho
+    K = len(r)
+    logdet = 2.0 * float(np.sum(np.log(np.maximum(np.diag(L), 1e-300))))
+    sol = cho_solve(vr.cho, r, check_finite=False)
+    d2 = max(float(r @ sol), 0.0)
+    return -0.5 * (K * math.log(2.0 * math.pi) + logdet + d2)
+
+
+def compute_mixture_responsibilities(
+    dyn_tgt: Dict[str, Any],
+    Z_t: np.ndarray,
+    A_t: np.ndarray,
+    Z_next: np.ndarray,
+    C_eff: np.ndarray,
+    pi: Tuple[float, float, float] = (0.70, 0.20, 0.10),
+    kappa_bnd: float = 16.0,
+    kappa_mut: float = 25.0,
+    max_cond: float = 1e8,
+) -> Tuple[np.ndarray, float, bool, str]:
+    """Exact Bayes E-step for the 3-class latent-variable transition mixture:
+        z_i in {interior (0), boundary-clipped (1), mutated-action (2)}.
+
+    Class-conditional densities (strictly scale-invariant in Mahalanobis space):
+      - Interior:  N(r_i | 0, Sigma_eff,i)
+      - Boundary:  N(r_i | 0, Sigma_bnd,i) where variance is inflated by kappa_bnd ONLY along the
+                   dominant box-normal face k* when v_{i, k*} is outward-directed at the empirical
+                   extreme of face k*; otherwise penalized by exp(-4) so interior mutations map to mut.
+      - Mutated:   N(r_i | 0, kappa_mut * Sigma_eff,i) (isotropic heavy-variance mismatch across all K axes).
+    """
+    Z_arr = np.asarray(Z_t, dtype=float)
+    A_arr = np.asarray(A_t, dtype=int).reshape(-1)
+    Zn_arr = np.asarray(Z_next, dtype=float)
+    N, K = Z_arr.shape
+    Psi = np.hstack([np.ones((N, 1), dtype=float), Z_arr])
+    theta_t = np.asarray(dyn_tgt["theta_trans"], dtype=float)
+    U_box_t = np.asarray(dyn_tgt["U_box"], dtype=float)
+
+    Z_unc = np.zeros_like(Zn_arr)
+    for a in np.unique(A_arr):
+        ia = np.where(A_arr == a)[0]
+        Z_unc[ia] = Z_arr[ia] + Psi[ia] @ theta_t[a]
+    R = Zn_arr - Z_unc  # (N, K)
+
+    Vt = Zn_arr @ U_box_t
+    Vu = Z_unc @ U_box_t
+    V_res = R @ U_box_t
+    lo_emp = np.min(Vt, axis=0)
+    hi_emp = np.max(Vt, axis=0)
+
+    log_pi = np.log(np.clip(np.asarray(pi, dtype=float), 1e-6, 1.0))
+    resp = np.zeros((N, 3), dtype=float)
+    total_ll = 0.0
+    any_invalid = False
+
+    for i in range(N):
+        vr_int = validate_and_symmetrize_cov(C_eff[i], max_cond=max_cond)
+        if not vr_int.valid:
+            any_invalid = True
+            resp[i] = [0.0, 0.0, 1.0]
+            continue
+
+        # 1. Interior log-likelihood
+        ll_int = _log_mvn_pdf_cho(R[i], vr_int)
+
+        # 2. Boundary-clipped log-likelihood (anisotropic along dominant face k* at empirical extreme)
+        Sig_box = U_box_t.T @ vr_int.matrix @ U_box_t
+        sig_box_std = np.sqrt(np.maximum(np.diag(Sig_box), 1e-12))
+        norm_v_res = np.abs(V_res[i]) / sig_box_std
+        k_star = int(np.argmax(norm_v_res))
+        s_ks = float(sig_box_std[k_star])
+        at_hi = (Vt[i, k_star] >= hi_emp[k_star] - 2.0 * s_ks) and (Vu[i, k_star] > hi_emp[k_star] + s_ks)
+        at_lo = (Vt[i, k_star] <= lo_emp[k_star] + 2.0 * s_ks) and (Vu[i, k_star] < lo_emp[k_star] - s_ks)
+
+        Sig_bnd_box = Sig_box.copy()
+        Sig_bnd_box[k_star, k_star] += (kappa_bnd - 1.0) * max(float(Sig_box[k_star, k_star]), 1e-12)
+        Sig_bnd = U_box_t @ Sig_bnd_box @ U_box_t.T
+        vr_bnd = validate_and_symmetrize_cov(Sig_bnd, max_cond=max_cond)
+        ll_bnd = _log_mvn_pdf_cho(R[i], vr_bnd) + (0.0 if (at_hi or at_lo) else -4.0)
+
+        # 3. Mutated-action log-likelihood (isotropic kappa_mut * Sigma_eff,i)
+        vr_mut = validate_and_symmetrize_cov(kappa_mut * vr_int.matrix, max_cond=max_cond)
+        ll_mut = _log_mvn_pdf_cho(R[i], vr_mut)
+
+        log_joint = log_pi + np.array([ll_int, ll_bnd, ll_mut], dtype=float)
+        m_max = float(np.max(log_joint))
+        lse = m_max + math.log(float(np.sum(np.exp(log_joint - m_max))))
+        resp[i] = np.exp(log_joint - lse)
+        # Enforce exact normalization
+        resp[i] /= float(np.sum(resp[i]))
+        total_ll += lse
+
+    sum_w_int = float(np.sum(resp[:, 0]))
+    degenerate = bool(any_invalid or sum_w_int < float(K + 2))
+    reason = "invalid_covariance" if any_invalid else ("degenerate_responsibilities" if degenerate else "ok")
+    return resp, float(total_ll), degenerate, reason
+
+
+def _weighted_interior_ll(
+    src_dyn: BayesianDynamicsEngram,
+    Z_t: np.ndarray,
+    A_t: np.ndarray,
+    Z_next: np.ndarray,
+    Q: np.ndarray,
+    c: np.ndarray,
+    weights: np.ndarray,
+    max_cond: float = 1e8,
+) -> float:
+    """Expected interior complete-data log-likelihood Q_int(Q, c) = sum_i w_i log N(r_i(Q,c) | 0, Sigma_pred,i)."""
+    dyn_t = CaspianWorldModel._transform_dynamics_candidate(src_dyn, Q, c)
+    C_pred, _, ok = compute_predictive_covariance(dyn_t, Z_t, A_t, max_cond=max_cond)
+    if not ok:
+        return -1e12
+    N = len(Z_t)
+    Psi = np.hstack([np.ones((N, 1), dtype=float), Z_t])
+    theta_t = dyn_t["theta_trans"]
+    ll = 0.0
+    for i in range(N):
+        if weights[i] <= 1e-8:
+            continue
+        r_i = Z_next[i] - (Z_t[i] + Psi[i] @ theta_t[A_t[i]])
+        vr = validate_and_symmetrize_cov(C_pred[i], max_cond=max_cond)
+        ll += float(weights[i]) * _log_mvn_pdf_cho(r_i, vr)
+    return float(ll)
+
+
+def weighted_alignment_m_step(
+    src_dyn: BayesianDynamicsEngram,
+    Z_t: np.ndarray,
+    A_t: np.ndarray,
+    Z_next: np.ndarray,
+    Q_cur: np.ndarray,
+    c_cur: np.ndarray,
+    weights: np.ndarray,
+    max_cond: float = 1e8,
+) -> Tuple[np.ndarray, np.ndarray, bool, str]:
+    """Generalized EM M-step: damped Gauss-Newton update on (c, omega) in R^K x so(K)
+    with backtracking line search guaranteeing non-decreasing weighted interior log-likelihood.
+    """
+    from scipy.linalg import expm
+
+    N, K = Z_t.shape
+    d = K * (K - 1) // 2
+    dyn_t = CaspianWorldModel._transform_dynamics_candidate(src_dyn, Q_cur, c_cur)
+    C_pred, _, ok = compute_predictive_covariance(dyn_t, Z_t, A_t, max_cond=max_cond)
+    if not ok:
+        return Q_cur.copy(), c_cur.copy(), True, "singular_predictive_cov"
+
+    theta_t = dyn_t["theta_trans"]
+    E_basis = _so_k_basis(K)
+    c_row = c_cur.reshape(1, K)
+    Z_centered = Z_t - c_row
+
+    # Build weighted joint Gauss-Newton normal equations: H * delta = g
+    # Residual r_i(theta) = dZ_i - dz_hat_i(theta); dr_i/dtheta = -J_full_i
+    # Minimizing 0.5 sum w_i r_i^T Sigma^{-1} r_i  =>  (sum w_i J^T Sigma^{-1} J) delta = sum w_i J^T Sigma^{-1} r_i
+    H = np.zeros((K + d, K + d), dtype=float)
+    g = np.zeros(K + d, dtype=float)
+    for i in range(N):
+        if weights[i] <= 1e-8:
+            continue
+        a_i = int(A_t[i])
+        D_i = theta_t[a_i, 1:, :]
+        b_i = theta_t[a_i, 0, :]
+        dz_hat = Z_t[i] @ D_i + b_i
+        r_i = (Z_next[i] - Z_t[i]) - dz_hat
+        J_c = -D_i.T
+        J_om = np.column_stack([(dz_hat @ E_basis[m]) - ((Z_centered[i] @ E_basis[m]) @ D_i) for m in range(d)])
+        J_full = np.hstack([J_c, J_om])
+        vr = validate_and_symmetrize_cov(C_pred[i], max_cond=max_cond)
+        if not vr.valid or vr.cho is None:
+            return Q_cur.copy(), c_cur.copy(), True, "singular_predictive_cov"
+        Sig_inv_J = cho_solve(vr.cho, J_full, check_finite=False)
+        Sig_inv_r = cho_solve(vr.cho, r_i, check_finite=False)
+        H += float(weights[i]) * (J_full.T @ Sig_inv_J)
+        g += float(weights[i]) * (J_full.T @ Sig_inv_r)
+
+    H = 0.5 * (H + H.T)
+    vr_h = validate_and_symmetrize_cov(H, max_cond=max_cond)
+    if not vr_h.valid or vr_h.cho is None:
+        return Q_cur.copy(), c_cur.copy(), True, "singular_fisher_m_step"
+
+    delta = cho_solve(vr_h.cho, g, check_finite=False)
+    dc = delta[:K]
+    dom = delta[K:]
+
+    # Clamp extreme step norm for safe trust-region manifold retraction
+    step_norm_c = float(np.linalg.norm(dc))
+    step_norm_om = float(np.linalg.norm(dom))
+    if step_norm_c > 0.5:
+        dc = dc * (0.5 / step_norm_c)
+    if step_norm_om > 0.35:
+        dom = dom * (0.35 / step_norm_om)
+
+    ll0 = _weighted_interior_ll(src_dyn, Z_t, A_t, Z_next, Q_cur, c_cur, weights, max_cond=max_cond)
+    best_Q, best_c = Q_cur.copy(), c_cur.copy()
+    for alpha_ls in (1.0, 0.5, 0.25, 0.1, 0.05):
+        Omega = np.tensordot(alpha_ls * dom, E_basis, axes=([0], [0]))  # skew-symmetric KxK
+        Q_try = Q_cur @ expm(Omega)
+        # Re-orthogonalize to remove float64 drift
+        Uq, _, Vtq = np.linalg.svd(Q_try, full_matrices=False)
+        Q_try = Uq @ Vtq
+        c_try = (c_row + (alpha_ls * dc).reshape(1, K))
+        ll_try = _weighted_interior_ll(src_dyn, Z_t, A_t, Z_next, Q_try, c_try, weights, max_cond=max_cond)
+        if ll_try >= ll0 - 1e-9:
+            best_Q, best_c = Q_try, c_try
+            break
+
+    return best_Q, best_c, False, "ok"
+
+
+def run_iterative_probabilistic_inference(
+    src_dyn: BayesianDynamicsEngram,
+    Z_t: np.ndarray,
+    A_t: np.ndarray,
+    Z_next: np.ndarray,
+    Q_init: np.ndarray,
+    c_init: np.ndarray,
+    repr_shift: bool,
+    max_iters: int = 3,
+    convergence_stopping: bool = True,
+    propagate_uncertainty: bool = True,
+    use_joint_fisher: bool = True,
+    X_obs: Optional[np.ndarray] = None,
+    min_compat_frac: float = 0.50,
+    ridge_lambda: float = 0.0,
+    max_cond: float = 1e8,
+) -> IterativeInferenceReport:
+    """Formal 3-class latent-variable Generalized EM iterative inference engine (Stage C).
+
+    Supports:
+      - Configurable iteration counts: max_iters in {1, 2, 3, 5, ...}
+      - Convergence-based stopping (only declares `converged=True` when ALL tolerances are met!)
+      - Explicit detection of oscillation, divergence, singular updates, and degenerate responsibilities
+      - Ablation C (`propagate_uncertainty=False`) vs Ablation D (`propagate_uncertainty=True`)
+    """
+    Z_arr = np.asarray(Z_t, dtype=float)
+    A_arr = np.asarray(A_t, dtype=int).reshape(-1)
+    Zn_arr = np.asarray(Z_next, dtype=float)
+    N, K = Z_arr.shape
+
+    Q_cur = np.asarray(Q_init, dtype=float).copy()
+    c_cur = np.asarray(c_init, dtype=float).reshape(1, K).copy()
+    pi_cur = (0.70, 0.20, 0.10)
+    prev_resp: Optional[np.ndarray] = None
+    prev_ll: Optional[float] = None
+    prev_dll: Optional[float] = None
+    prev_dr: Optional[float] = None
+
+    trace: List[IterationTrace] = []
+    converged = False
+    oscillating = False
+    diverging = False
+    degenerate_resp = False
+    singular_upd = False
+    stop_reason = "max_iters_reached"
+
+    resp_cur = np.tile(np.array([0.70, 0.20, 0.10]), (N, 1))
+    compat_cur: Optional[ProbabilisticCompatibilityReport] = None
+
+    for it in range(1, max(int(max_iters), 1) + 1):
+        dyn_t = (
+            CaspianWorldModel._transform_dynamics_candidate(src_dyn, Q_cur, c_cur)
+            if repr_shift
+            else engram_to_dyn_dict(src_dyn)
+        )
+        C_pred, _, valid_pred = compute_predictive_covariance(dyn_t, Z_arr, A_arr, max_cond=max_cond)
+        if not valid_pred:
+            singular_upd = True
+            stop_reason = "singular_predictive_cov"
+            break
+
+        w_for_align = resp_cur[:, 0] if it > 1 else None
+        align_rep = estimate_alignment_uncertainty(
+            dyn_t, Z_arr, A_arr, Q_cur, c_cur, repr_shift=(repr_shift and propagate_uncertainty),
+            weights=w_for_align, ridge_lambda=ridge_lambda, max_cond=max_cond,
+            use_joint_fisher=use_joint_fisher, X_obs=X_obs,
+        )
+        C_eff = C_pred + (align_rep.sigma_align_dyn if propagate_uncertainty else 0.0)
+
+        # --- E-step ---
+        resp_new, obs_ll, deg, deg_rsn = compute_mixture_responsibilities(
+            dyn_t, Z_arr, A_arr, Zn_arr, C_eff, pi=pi_cur, max_cond=max_cond
+        )
+        sum_w = float(np.sum(resp_new[:, 0]))
+        n_eff = float((sum_w ** 2) / max(float(np.sum(resp_new[:, 0] ** 2)), 1e-12))
+        d_resp = float(np.max(np.sum(np.abs(resp_new - prev_resp), axis=1))) if prev_resp is not None else 1.0
+        d_ll = (obs_ll - prev_ll) if prev_ll is not None else 0.0
+
+        # Check degeneracy (e.g., C7_non_isomorphic where almost all transitions are mutated)
+        if deg:
+            resp_cur = resp_new
+            degenerate_resp = True
+            stop_reason = deg_rsn
+            trace.append(IterationTrace(it, round(obs_ll, 4), round(d_ll, 4), 0.0, 0.0, round(d_resp, 5), round(sum_w, 3), round(n_eff, 3), 0.0, pi_cur))
+            break
+
+        # --- M-step ---
+        Q_next, c_next = Q_cur.copy(), c_cur.copy()
+        if repr_shift:
+            Q_next, c_next, sing, sing_rsn = weighted_alignment_m_step(
+                src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur, resp_new[:, 0], max_cond=max_cond
+            )
+            if sing:
+                singular_upd = True
+                stop_reason = sing_rsn
+                resp_cur = resp_new
+                trace.append(IterationTrace(it, round(obs_ll, 4), round(d_ll, 4), 0.0, 0.0, round(d_resp, 5), round(sum_w, 3), round(n_eff, 3), 0.0, pi_cur))
+                break
+
+        d_Q = float(np.linalg.norm(Q_next - Q_cur, ord="fro"))
+        d_c = float(np.linalg.norm(c_next - c_cur))
+
+        # Damped mixture prior update (bounded away from 0/1 to prevent empty-class collapse)
+        pi_emp = np.clip(np.mean(resp_new, axis=0), 0.02, 0.96)
+        pi_emp /= float(np.sum(pi_emp))
+        pi_next = (round(float(pi_emp[0]), 4), round(float(pi_emp[1]), 4), round(float(pi_emp[2]), 4))
+
+        # Evaluate compatibility at updated parameters
+        compat_cur = evaluate_probabilistic_compatibility(
+            src_dyn, Z_arr, A_arr, Zn_arr, Q_next, c_next,
+            repr_shift=repr_shift, min_compat_frac=min_compat_frac,
+            ridge_lambda=ridge_lambda, max_cond=max_cond,
+            propagate_alignment_uncertainty=propagate_uncertainty, X_obs=X_obs,
+        )
+        trace.append(
+            IterationTrace(
+                it, round(obs_ll, 4), round(d_ll, 4), round(d_Q, 5), round(d_c, 5),
+                round(d_resp, 5), round(sum_w, 3), round(n_eff, 3), compat_cur.f_compat_prob, pi_next,
+            )
+        )
+
+        # Instability & Convergence Checks
+        if prev_ll is not None and d_ll < -1.0:
+            diverging = True
+            stop_reason = "diverging_loglik"
+            Q_cur, c_cur, resp_cur, pi_cur = Q_next, c_next, resp_new, pi_next
+            break
+        if prev_dll is not None and prev_dr is not None:
+            if (d_ll * prev_dll < 0.0) and abs(d_ll) > 0.05 and d_resp >= 0.95 * prev_dr and d_resp > 0.02:
+                oscillating = True
+                stop_reason = "oscillating_updates"
+                Q_cur, c_cur, resp_cur, pi_cur = Q_next, c_next, resp_new, pi_next
+                break
+
+        Q_cur, c_cur, resp_cur, pi_cur = Q_next, c_next, resp_new, pi_next
+        prev_resp = resp_new.copy()
+        prev_dll = d_ll if prev_ll is not None else None
+        prev_dr = d_resp
+        prev_ll = obs_ll
+
+        if it >= 2 and d_Q < 1e-3 and d_c < 1e-3 and d_resp < 1e-2 and abs(d_ll) < 1e-2:
+            converged = True
+            stop_reason = "converged"
+            if convergence_stopping:
+                break
+
+    # Final compatibility & constraint evaluation using the final alignment and joint uncertainty
+    final_compat = evaluate_probabilistic_compatibility(
+        src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur,
+        repr_shift=repr_shift, min_compat_frac=min_compat_frac,
+        ridge_lambda=ridge_lambda, max_cond=max_cond,
+        propagate_alignment_uncertainty=propagate_uncertainty, X_obs=X_obs,
+    )
+    if degenerate_resp or singular_upd or diverging:
+        final_compat = ProbabilisticCompatibilityReport(
+            compatible=False, status=("INCOMPATIBLE" if degenerate_resp else "INSUFFICIENT_EVIDENCE"),
+            reason=stop_reason, f_compat_prob=0.0,
+            per_action_d2_per_dim=final_compat.per_action_d2_per_dim,
+            per_action_chi2_sf=final_compat.per_action_chi2_sf,
+            per_action_compatible=[False] * src_dyn.n_actions,
+            max_cov_cond=final_compat.max_cov_cond,
+            all_cov_valid=(not singular_upd),
+            alignment_uncertainty=final_compat.alignment_uncertainty,
+        )
+
+    final_bnd = compare_constraints_probabilistic(
+        src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur, final_compat
+    )
+
+    return IterativeInferenceReport(
+        Q_final=Q_cur,
+        c_final=c_cur,
+        responsibilities=resp_cur,
+        pi_final=pi_cur,
+        compat_report=final_compat,
+        constraint_report=final_bnd,
+        iterations_run=len(trace),
+        converged=converged,
+        oscillating=oscillating,
+        diverging=diverging,
+        degenerate_responsibilities=degenerate_resp,
+        singular_update=singular_upd,
+        stop_reason=stop_reason,
+        trace=trace,
+    )

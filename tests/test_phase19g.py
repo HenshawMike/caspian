@@ -306,3 +306,198 @@ def test_9_backward_compatibility_and_ast_purity():
     ast_audit = ast_leakage_audit_phase19()
     assert ast_audit["passed"] is True
     assert len(ast_audit["violations"]) == 0
+
+
+# ---------------------------------------------------------------------------
+# Phase 19G Stage C Tests (14 Required Verification Suites)
+# ---------------------------------------------------------------------------
+
+def test_10_joint_alignment_covariance_cross_correlation():
+    """Verify joint (K+d)x(K+d) Fisher covariance captures significant c-omega cross-correlation
+    and produces strictly larger or equal marginal variances than block-diagonal."""
+    ag, eid = _build_source_agent(8821)
+    src_dyn = ag.world_model.dynamics[eid]
+    lt = CLUSTER_A_NOMINAL.collect_telemetry_log(SHIFT_BUDGET, 882120)
+    Z_t = ag.world_model.encode(lt["X_t"], eid=eid)
+    A_t = lt["A_t"]
+    K = src_dyn.n_latent
+    dyn_d = engram_to_dyn_dict(src_dyn)
+
+    rep_block = estimate_alignment_uncertainty(dyn_d, Z_t, A_t, np.eye(K), np.zeros((1, K)), True, use_joint_fisher=False)
+    rep_joint = estimate_alignment_uncertainty(dyn_d, Z_t, A_t, np.eye(K), np.zeros((1, K)), True, use_joint_fisher=True)
+
+    assert rep_joint.sigma_joint is not None
+    assert rep_joint.sigma_joint.shape == (K + K * (K - 1) // 2, K + K * (K - 1) // 2)
+    assert rep_joint.max_cross_corr_c_omega > 0.10
+    # Schur complement theorem: joint marginal variances >= block-diagonal variances!
+    assert np.all(np.diag(rep_joint.sigma_c_fisher) >= np.diag(rep_block.sigma_c_fisher) - 1e-12)
+    assert np.all(np.diag(rep_joint.sigma_omega) >= np.diag(rep_block.sigma_omega) - 1e-12)
+
+
+def test_11_pca_subspace_uncertainty_noiseless_vs_noisy():
+    """Verify Davis-Kahan PCA subspace variance is ~0 on noiseless ops_env and strictly positive
+    (decreasing with N) when orthogonal sensor noise is added."""
+    from models.probabilistic_diagnostics import estimate_pca_subspace_variance
+    from prototype.ops_env import CLUSTER_B_MIGRATED
+
+    lb = CLUSTER_B_MIGRATED.collect_telemetry_log(40, 882220)
+    var_clean = estimate_pca_subspace_variance(lb["X_next"], K=4)
+    assert var_clean == 0.0
+
+    rng = np.random.default_rng(8822)
+    X_noisy_40 = lb["X_next"] + rng.normal(0.0, 0.08, size=lb["X_next"].shape)
+    lb_120 = CLUSTER_B_MIGRATED.collect_telemetry_log(120, 882221)
+    X_noisy_120 = lb_120["X_next"] + rng.normal(0.0, 0.08, size=lb_120["X_next"].shape)
+    var_40 = estimate_pca_subspace_variance(X_noisy_40, K=4)
+    var_120 = estimate_pca_subspace_variance(X_noisy_120, K=4)
+    assert var_40 > 0.0
+    assert var_120 > 0.0
+    assert var_120 < var_40
+
+
+def test_12_responsibility_normalization_and_3class_separation():
+    """Verify E-step responsibilities sum to 1 and separate interior, boundary-clipped,
+    and mutated-action transitions without raw coordinate cutoffs."""
+    from models.probabilistic_diagnostics import compute_mixture_responsibilities
+    from experiments.phase19d_experiments import CLUSTER_C3_DYN_ONLY
+
+    ag, eid = _build_source_agent(8823)
+    src_dyn = ag.world_model.dynamics[eid]
+    lt = CLUSTER_C3_DYN_ONLY.collect_telemetry_log(SHIFT_BUDGET, 882330)
+    Z_t = ag.world_model.encode(lt["X_t"], eid=eid)
+    Z_n = ag.world_model.encode(lt["X_next"], eid=eid)
+    A_t = lt["A_t"]
+    dyn_d = engram_to_dyn_dict(src_dyn)
+    C_pred, _, _ = compute_predictive_covariance(dyn_d, Z_t, A_t)
+
+    resp, ll, deg, rsn = compute_mixture_responsibilities(dyn_d, Z_t, A_t, Z_n, C_pred)
+    assert resp.shape == (len(Z_t), 3)
+    assert np.allclose(np.sum(resp, axis=1), 1.0, atol=1e-12)
+    assert np.all((resp >= 0.0) & (resp <= 1.0))
+    assert deg is False
+    # Mutated action a=4 should have much higher mut responsibility than unchanged actions a=1,2,3!
+    mut_a4 = float(np.mean(resp[A_t == 4, 2]))
+    mut_unch = float(np.mean(resp[np.isin(A_t, [1, 2, 3]), 2]))
+    assert mut_a4 > mut_unch + 0.25
+
+
+def test_13_outlier_resistant_alignment_and_convergence_across_iters():
+    """Verify M-step reduces contaminated initial offset/rotation error on C2_repr_only
+    and behaves cleanly across max_iters in {1, 2, 3, 5}."""
+    from models.probabilistic_diagnostics import run_iterative_probabilistic_inference
+    from prototype.ops_env import CLUSTER_B_MIGRATED
+
+    ag, eid = _build_source_agent(8824)
+    src_wm = ag.world_model
+    src_dyn = src_wm.dynamics[eid]
+    K = src_wm.n_latent
+
+    lt = CLUSTER_B_MIGRATED.collect_telemetry_log(SHIFT_BUDGET, 882420)
+    xm = np.mean(lt["X_next"], axis=0, keepdims=True)
+    _, _, Vt = np.linalg.svd(lt["X_next"] - xm, full_matrices=False)
+    W_t = Vt[:K].T
+    Z_t = (lt["X_t"] - xm) @ W_t
+    Z_n = (lt["X_next"] - xm) @ W_t
+    probe = TransferDecisionEngine._clone_wm(src_wm.to_bytes(), "uncertainty_guided", True, True)
+    Q0, c0, _ = probe._align_source_dynamics_procrustes(src_dyn, Z_t, lt["A_t"], Z_n)
+
+    # Perturb initial offset by +0.20 to simulate outlier-contaminated initialization
+    c_pert = c0 + np.array([[0.20, -0.15, 0.10, -0.10]])
+    for n_it in (1, 2, 3, 5):
+        rep = run_iterative_probabilistic_inference(
+            src_dyn, Z_t, lt["A_t"], Z_n, Q0, c_pert,
+            repr_shift=True, max_iters=n_it, convergence_stopping=False, X_obs=lt["X_next"],
+        )
+        assert rep.iterations_run <= n_it
+        assert np.allclose(rep.Q_final.T @ rep.Q_final, np.eye(K), atol=1e-10)
+        assert rep.diverging is False
+        assert rep.singular_update is False
+        assert rep.compat_report.compatible is True
+
+    # 5 iterations from c_pert should converge monotonically to the SAME interior MLE basin as from c0
+    rep5_pert = run_iterative_probabilistic_inference(
+        src_dyn, Z_t, lt["A_t"], Z_n, Q0, c_pert,
+        repr_shift=True, max_iters=5, convergence_stopping=True, X_obs=lt["X_next"],
+    )
+    rep5_clean = run_iterative_probabilistic_inference(
+        src_dyn, Z_t, lt["A_t"], Z_n, Q0, c0,
+        repr_shift=True, max_iters=5, convergence_stopping=True, X_obs=lt["X_next"],
+    )
+    assert rep5_pert.converged is True
+    assert rep5_pert.trace[-1].obs_loglik >= rep5_pert.trace[0].obs_loglik - 1e-6
+    assert float(np.linalg.norm(rep5_pert.c_final - rep5_clean.c_final)) < 0.05
+    assert float(np.linalg.norm(rep5_pert.c_final - rep5_clean.c_final)) < float(np.linalg.norm(c_pert - c0))
+
+
+def test_14_degenerate_responsibilities_and_c7_c7b_rejection_after_em():
+    """Verify C7_non_isomorphic & C7b_reconstruct remain REJECTED after iterative inference
+    (no false compatibility inflation) and degenerate responsibilities are explicitly flagged."""
+    from models.probabilistic_diagnostics import run_iterative_probabilistic_inference
+
+    ag, eid = _build_source_agent(8825)
+    src_wm = ag.world_model
+    src_dyn = src_wm.dynamics[eid]
+    K = src_wm.n_latent
+
+    # C7_non_isomorphic
+    log_c7 = CLUSTER_D_INCOMPAT.collect_telemetry_log(SHIFT_BUDGET, 882570)
+    xm = np.mean(log_c7["X_next"], axis=0, keepdims=True)
+    _, _, Vt = np.linalg.svd(log_c7["X_next"] - xm, full_matrices=False)
+    W_t = Vt[:K].T
+    Z_t7 = (log_c7["X_t"] - xm) @ W_t
+    Z_n7 = (log_c7["X_next"] - xm) @ W_t
+    probe = TransferDecisionEngine._clone_wm(src_wm.to_bytes(), "uncertainty_guided", True, True)
+    Q7, c7, _ = probe._align_source_dynamics_procrustes(src_dyn, Z_t7, log_c7["A_t"], Z_n7)
+
+    rep7 = run_iterative_probabilistic_inference(
+        src_dyn, Z_t7, log_c7["A_t"], Z_n7, Q7, c7, repr_shift=True, max_iters=5, X_obs=log_c7["X_next"]
+    )
+    assert rep7.compat_report.compatible is False
+    assert rep7.constraint_report.decision == "INSUFFICIENT_EVIDENCE"
+
+    # C7b_reconstruct
+    log_c7b = CLUSTER_C7B_RECONSTRUCT.collect_telemetry_log(SHIFT_BUDGET, 882580)
+    Z_t7b = src_wm.encode(log_c7b["X_t"], eid=eid)
+    Z_n7b = src_wm.encode(log_c7b["X_next"], eid=eid)
+    rep7b = run_iterative_probabilistic_inference(
+        src_dyn, Z_t7b, log_c7b["A_t"], Z_n7b, np.eye(K), np.zeros((1, K)), repr_shift=False, max_iters=5
+    )
+    assert rep7b.compat_report.compatible is False
+    assert rep7b.degenerate_responsibilities is True
+    assert rep7b.constraint_report.decision == "INSUFFICIENT_EVIDENCE"
+
+
+def test_15_c01_c2_and_determinism_and_ablation_flags():
+    """Verify deterministic reproducibility, C01 mutation handling, C2 repr-only handling,
+    and A/B/C/D ablation flag independence in TransferDecisionEngine."""
+    from experiments.phase19d_experiments import CLUSTER_C3_DYN_ONLY
+    from prototype.ops_env import CLUSTER_B_MIGRATED
+
+    ag, eid = _build_source_agent(8826)
+    log_c2 = CLUSTER_B_MIGRATED.collect_telemetry_log(SHIFT_BUDGET, 882620)
+    log_c01 = CLUSTER_C3_DYN_ONLY.collect_telemetry_log(SHIFT_BUDGET, 882630)
+
+    # Config D (combined Stage B + Stage C)
+    eng_d = TransferDecisionEngine(
+        decoupled_tr_adapt=True, identity_first_align=True,
+        use_probabilistic_diagnostics=True, prob_iterative_em=True,
+        prob_propagate_uncertainty=True, prob_em_max_iters=3,
+    )
+    _, _, r_c2_1 = eng_d.diagnose_and_execute(ag.world_model, eid, log_c2["X_t"], log_c2["A_t"], log_c2["X_next"], log_c2["dE"])
+    _, _, r_c2_2 = eng_d.diagnose_and_execute(ag.world_model, eid, log_c2["X_t"], log_c2["A_t"], log_c2["X_next"], log_c2["dE"])
+    assert r_c2_1.decision == r_c2_2.decision
+    assert r_c2_1.boundary_status == r_c2_2.boundary_status
+    assert r_c2_1.invariants["rho_bnd"] == r_c2_2.invariants["rho_bnd"]
+    assert r_c2_1.boundary_status != "CHANGED"  # No false boundary alarm on C2_repr_only!
+
+    _, _, r_c01 = eng_d.diagnose_and_execute(ag.world_model, eid, log_c01["X_t"], log_c01["A_t"], log_c01["X_next"], log_c01["dE"])
+    assert r_c01.boundary_status != "CHANGED"  # No false boundary alarm on C01_dyn_only!
+
+    # Config C (iterative only, uncertainty propagation off) executes cleanly
+    eng_c = TransferDecisionEngine(
+        decoupled_tr_adapt=True, identity_first_align=True,
+        use_probabilistic_diagnostics=True, prob_iterative_em=True,
+        prob_propagate_uncertainty=False, prob_em_max_iters=3,
+    )
+    _, _, r_c = eng_c.diagnose_and_execute(ag.world_model, eid, log_c2["X_t"], log_c2["A_t"], log_c2["X_next"], log_c2["dE"])
+    assert r_c.decision in ("PRESERVE", "ADAPT", "RECONSTRUCT", "REJECT")
