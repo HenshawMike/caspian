@@ -60,6 +60,7 @@ class TransferDecisionEngine:
         use_constraint_inference: bool = False,
         compatibility_gated_constraint_inference: bool = False,
         constraint_mechanism: str = "m5",
+        use_probabilistic_diagnostics: bool = False,
     ):
         self.n_cv_folds = int(n_cv_folds)
         self.w_dyn = float(w_dyn)
@@ -71,6 +72,7 @@ class TransferDecisionEngine:
         self.use_constraint_inference = bool(use_constraint_inference)
         self.compatibility_gated_constraint_inference = bool(compatibility_gated_constraint_inference)
         self.constraint_mechanism = str(constraint_mechanism)
+        self.use_probabilistic_diagnostics = bool(use_probabilistic_diagnostics)
 
     @staticmethod
     def _clone_wm(
@@ -247,7 +249,25 @@ class TransferDecisionEngine:
             rew_shift = bool(rho_rew > 12.0)
 
         # --- 4. Boundary-Constraint Invariant (rho_bnd) ---
-        if self.compatibility_gated_constraint_inference:
+        if self.use_probabilistic_diagnostics:
+            # Phase 19G Stage B: Uncertainty-propagated probabilistic compatibility & constraint inference
+            from models.probabilistic_diagnostics import (
+                compare_constraints_probabilistic,
+                evaluate_probabilistic_compatibility,
+            )
+            prob_compat = evaluate_probabilistic_compatibility(
+                src_dyn, Z_t_diag, A_t, Z_n_diag, Q_diag, c_diag,
+                repr_shift=repr_shift, min_compat_frac=self.min_compat_frac, ridge_lambda=1e-2,
+            )
+            f_compat = float(prob_compat.f_compat_prob)
+            prob_bnd = compare_constraints_probabilistic(
+                src_dyn, Z_t_diag, A_t, Z_n_diag, Q_diag, c_diag, prob_compat
+            )
+            boundary_status = str(prob_bnd.decision)
+            boundary_reason = str(prob_bnd.reason)
+            bnd_shift = bool(boundary_status == "CHANGED")
+            rho_bnd = float(prob_bnd.max_z_stat)
+        elif self.compatibility_gated_constraint_inference:
             # Phase 19F Stage F (M6): Compatibility-Gated Constraint Inference.
             # Enforces structural identifiability precondition using boundary-robust interior
             # dynamics compatibility (prevents boundary tightening from falsely triggering

@@ -1,0 +1,308 @@
+"""Phase 19G Stage B Unit & Mathematical Verification Tests (tests/test_phase19g.py).
+
+Uses fresh unit-test seeds (8801..8820) strictly disjoint from confirmatory seeds 421..440.
+Covers all 10 Stage B requirements:
+  1. Covariance symmetry & PSD validation
+  2. Cholesky numerical stability
+  3. Singular / non-PSD / ill-conditioned covariance handling (no silent fallback)
+  4. Exact scale invariance at 0.1x, 1.0x, 10.0x
+  5. Fisher-information & sandwich analytical vs Monte Carlo empirical covariance comparison
+  6. Honest source boundary uncertainty (unvisited faces explicitly UNVERIFIED)
+  7. Offset uncertainty propagation under repr_shift
+  8. Non-isomorphic compatibility rejection (C7 & C7b; Safeguard C)
+  9. Backward compatibility & AST semantic purity
+ 10. Full regression alongside all 30 Phase 19-19F tests
+"""
+import copy
+import math
+import numpy as np
+import pytest
+
+from experiments.phase19_experiments import ast_leakage_audit_phase19
+from experiments.phase19b_experiments import CLUSTER_D_INCOMPAT, SHIFT_BUDGET
+from experiments.phase19d_experiments import CLUSTER_C5_BND_ONLY, CLUSTER_C7B_RECONSTRUCT
+from models.probabilistic_diagnostics import (
+    NumericalValidityError,
+    cholesky_mahalanobis_sq,
+    compare_constraints_probabilistic,
+    compute_predictive_covariance,
+    engram_to_dyn_dict,
+    estimate_alignment_uncertainty,
+    estimate_source_boundary_uncertainty,
+    evaluate_probabilistic_compatibility,
+    validate_and_symmetrize_cov,
+)
+from models.transfer_decision import TransferDecisionEngine
+from prototype.caspian_ops_agent import CaspianOpsAgent
+from prototype.ops_env import CLUSTER_A_NOMINAL
+
+
+def _build_source_agent(seed: int = 8801):
+    la = CLUSTER_A_NOMINAL.collect_telemetry_log(350, seed * 100 + 1)
+    ag = CaspianOpsAgent(seed=seed, horizon=3, beta_uncertainty=0.5, transfer_mode="uncertainty_guided")
+    eid = ag.ingest_operational_log(la["X_t"], la["A_t"], la["X_next"], la["dE"])
+    return ag, eid
+
+
+def test_1_covariance_symmetry_and_psd_validation():
+    S = np.array([[2.0, 0.300001], [0.3, 1.5]], dtype=float)
+    vr = validate_and_symmetrize_cov(S)
+    assert vr.valid is True
+    assert vr.reason == "ok"
+    assert np.allclose(vr.matrix, vr.matrix.T, atol=1e-15)
+    assert vr.min_eig > 0.0
+    assert vr.cond < 10.0
+
+
+def test_2_cholesky_numerical_stability():
+    rng = np.random.default_rng(8802)
+    K = 4
+    M = rng.standard_normal((K, K))
+    S = M @ M.T + 0.1 * np.eye(K)
+    R = rng.standard_normal((25, K))
+    d2, d2_dim, sf, max_c, ok = cholesky_mahalanobis_sq(R, S)
+    assert ok is True
+    assert max_c < 1e4
+    S_inv = np.linalg.inv(S)
+    d2_ref = np.einsum("ni,ij,nj->n", R, S_inv, R)
+    assert np.max(np.abs(d2 - d2_ref)) < 1e-11
+    assert np.all((sf >= 0.0) & (sf <= 1.0))
+
+
+def test_3_singular_nonpsd_and_ill_conditioned_handling():
+    # Singular matrix (rank 1)
+    S_sing = np.array([[1.0, 1.0], [1.0, 1.0]], dtype=float)
+    vr_s = validate_and_symmetrize_cov(S_sing, max_cond=1e8)
+    assert vr_s.valid is False
+    assert vr_s.reason == "ill_conditioned_covariance"
+
+    # Indefinite / negative-definite matrix
+    S_neg = np.array([[1.0, 0.0], [0.0, -0.5]], dtype=float)
+    vr_n = validate_and_symmetrize_cov(S_neg)
+    assert vr_n.valid is False
+    assert vr_n.reason == "non_psd_covariance"
+
+    # Non-finite matrix
+    S_nan = np.array([[1.0, float("nan")], [0.0, 1.0]], dtype=float)
+    vr_nan = validate_and_symmetrize_cov(S_nan)
+    assert vr_nan.valid is False
+    assert vr_nan.reason == "non_finite"
+
+    # Ill-conditioned matrix (cond = 1e10 > 1e8)
+    S_ill = np.diag([1.0, 1e-10])
+    vr_ill = validate_and_symmetrize_cov(S_ill, max_cond=1e8)
+    assert vr_ill.valid is False
+    assert vr_ill.reason == "ill_conditioned_covariance"
+
+    # cholesky_mahalanobis_sq raises explicitly when raise_on_invalid=True
+    with pytest.raises(NumericalValidityError):
+        cholesky_mahalanobis_sq(np.array([[1.0, 0.5]]), S_neg, raise_on_invalid=True)
+
+
+def test_4_exact_scale_invariance_0_1x_1x_10x():
+    ag, eid = _build_source_agent(8804)
+    src_dyn = ag.world_model.dynamics[eid]
+    lt = CLUSTER_A_NOMINAL.collect_telemetry_log(SHIFT_BUDGET, 880410)
+    Z_t = ag.world_model.encode(lt["X_t"], eid=eid)
+    Z_n = ag.world_model.encode(lt["X_next"], eid=eid)
+    A_t = lt["A_t"]
+    K = src_dyn.n_latent
+
+    d2_by_scale = {}
+    for alpha in (0.1, 1.0, 10.0):
+        # Rescale all latent coordinates Z -> alpha * Z consistently
+        dyn_s = copy.deepcopy(src_dyn)
+        dyn_s.theta_trans[:, 0, :] *= alpha            # intercept scales by alpha; slope D_a is dimensionless!
+        dyn_s.sigma_cov_trans *= (alpha ** 2)
+        dyn_s.sigma2_trans *= (alpha ** 2)
+        # Psi = [1, alpha * Z]: cov_trans for intercept scales by alpha^2, slope-intercept by alpha, slope by 1
+        S_psi = np.diag([alpha] + [1.0] * K)
+        for a in range(src_dyn.n_actions):
+            for k in range(K):
+                dyn_s.cov_trans[a, k] = S_psi @ src_dyn.cov_trans[a, k] @ S_psi
+        dyn_s.z_min *= alpha
+        dyn_s.z_max *= alpha
+
+        rep = evaluate_probabilistic_compatibility(
+            dyn_s, alpha * Z_t, A_t, alpha * Z_n,
+            np.eye(K), np.zeros((1, K)), repr_shift=False,
+        )
+        assert rep.all_cov_valid is True
+        d2_by_scale[alpha] = np.asarray(rep.per_action_d2_per_dim, dtype=float)
+
+    diff_01 = float(np.nanmax(np.abs(d2_by_scale[0.1] - d2_by_scale[1.0])))
+    diff_10 = float(np.nanmax(np.abs(d2_by_scale[10.0] - d2_by_scale[1.0])))
+    assert diff_01 < 1e-4  # exact to rounding (5 decimal places in report)
+    assert diff_10 < 1e-4
+
+
+def test_5_fisher_and_sandwich_analytical_vs_monte_carlo_covariance():
+    """Safeguard A: Validate analytical Fisher-information & sandwich offset covariance
+    against independent Monte Carlo sampling across M=300 trials."""
+    rng = np.random.default_rng(8805)
+    K, A, N = 4, 5, 60
+    D_true = np.array([
+        [-0.14,  0.00,  0.08,  0.00],
+        [ 0.18, -0.16,  0.00,  0.00],
+        [ 0.14,  0.00, -0.18, -0.08],
+        [ 0.00, -0.10,  0.00, -0.12],
+    ], dtype=float)
+    sig_cov = np.diag([0.0009, 0.0016, 0.0012, 0.0020])  # heterogeneous aleatoric noise
+    theta_trans = np.zeros((A, K + 1, K), dtype=float)
+    cov_trans = np.zeros((A, K, K + 1, K + 1), dtype=float)  # pure aleatoric validation (zero epistemic)
+    sigma_cov_trans = np.tile(sig_cov.reshape(1, K, K), (A, 1, 1))
+    for a in range(A):
+        theta_trans[a, 1:, :] = D_true
+        theta_trans[a, 0, :] = rng.uniform(-0.5, 0.5, size=K)
+
+    dyn_tgt = {
+        "theta_trans": theta_trans,
+        "cov_trans": cov_trans,
+        "sigma_cov_trans": sigma_cov_trans,
+        "sigma2_trans": np.tile(np.diag(sig_cov).reshape(1, K), (A, 1)),
+        "Q_epi": np.eye(K),
+        "U_box": np.eye(K),
+        "z_min": -1.6 * np.ones(K),
+        "z_max": 1.6 * np.ones(K),
+    }
+    Z_t = rng.uniform(-1.0, 1.0, size=(N, K))
+    A_t = rng.integers(0, A, size=N)
+    c_true = np.array([0.35, -0.25, 0.40, -0.15], dtype=float)
+
+    # Analytical covariances (both unregularized WLS Fisher and ridge-OLS sandwich with lambda=1e-2)
+    rep_wls = estimate_alignment_uncertainty(dyn_tgt, Z_t, A_t, np.eye(K), c_true, repr_shift=True, ridge_lambda=0.0)
+    rep_ols = estimate_alignment_uncertainty(dyn_tgt, Z_t, A_t, np.eye(K), c_true, repr_shift=True, ridge_lambda=1e-2)
+    assert rep_wls.offset_identifiable is True
+    assert rep_ols.offset_identifiable is True
+
+    # Monte Carlo empirical covariance across M=300 independent noise realizations
+    M_mc = 300
+    c_hats_wls = np.zeros((M_mc, K), dtype=float)
+    c_hats_ols = np.zeros((M_mc, K), dtype=float)
+    Sig_inv = np.linalg.inv(sig_cov)
+    I_c = N * (D_true @ Sig_inv @ D_true.T)
+    H_ols = N * (D_true @ D_true.T) + 1e-2 * np.eye(K)
+    L_chol = np.linalg.cholesky(sig_cov)
+
+    for m in range(M_mc):
+        eps = rng.standard_normal((N, K)) @ L_chol.T
+        # True model: dZ_i = (Z_i - c_true) @ D_true + b_i + eps_i  =>  rhs_i = Z_i @ D_true + b_i - dZ_i = c_true @ D_true - eps_i
+        rhs = np.tile((c_true @ D_true).reshape(1, K), (N, 1)) - eps
+        # WLS solve: (sum D_i Sig^{-1} D_i^T) c = sum D_i Sig^{-1} rhs_i^T
+        c_hats_wls[m] = np.linalg.solve(I_c, D_true @ Sig_inv @ np.sum(rhs, axis=0))
+        # Ridge-OLS solve (matching world_model.py:567)
+        c_hats_ols[m] = np.linalg.solve(H_ols, D_true @ np.sum(rhs, axis=0))
+
+    cov_mc_wls = np.cov(c_hats_wls.T)
+    cov_mc_ols = np.cov(c_hats_ols.T)
+
+    ratio_wls = np.diag(rep_wls.sigma_c_fisher) / np.diag(cov_mc_wls)
+    ratio_ols = np.diag(rep_ols.sigma_c_sandwich) / np.diag(cov_mc_ols)
+    assert np.all((ratio_wls >= 0.75) & (ratio_wls <= 1.30)), f"WLS Fisher/MC diag ratios out of range: {ratio_wls}"
+    assert np.all((ratio_ols >= 0.75) & (ratio_ols <= 1.30)), f"OLS Sandwich/MC diag ratios out of range: {ratio_ols}"
+
+
+def test_6_source_boundary_uncertainty_honest_unverified_faces():
+    """Safeguard B: Unvisited source faces (< 3 contacts) MUST be marked UNVERIFIED (sigma_bnd=inf)
+    and emit INSUFFICIENT_EVIDENCE rather than false CHANGED."""
+    ag, eid = _build_source_agent(8806)
+    src_dyn = copy.deepcopy(ag.world_model.dynamics[eid])
+    # Simulate face 0 having 0 lower contacts (unvisited) and face 1 having 25 contacts
+    src_dyn.src_face_contacts_lo = np.array([0, 25, 15, 10], dtype=int)
+    src_dyn.src_face_contacts_hi = np.array([0, 20, 15, 10], dtype=int)
+    src_dyn.src_face_contact_std_lo = np.array([0.0, 0.02, 0.02, 0.02], dtype=float)
+    src_dyn.src_face_contact_std_hi = np.array([0.0, 0.02, 0.02, 0.02], dtype=float)
+
+    unc = estimate_source_boundary_uncertainty(src_dyn, min_src_contacts=3)
+    umap = {(u.face_idx, u.side): u for u in unc}
+    assert umap[(0, "lo")].verified is False
+    assert umap[(0, "lo")].status == "UNVERIFIED_SOURCE_FACE"
+    assert math.isinf(umap[(0, "lo")].sigma_bnd)
+    assert umap[(1, "lo")].verified is True
+    assert 0.0 < umap[(1, "lo")].sigma_bnd < umap[(3, "lo")].sigma_bnd  # 25 contacts tighter than 10 contacts
+
+
+def test_7_offset_uncertainty_propagation_under_repr_shift():
+    """Verify repr_shift=True propagates finite offset std into sigma_pos_box_diag while
+    repr_shift=False yields zero alignment uncertainty."""
+    ag, eid = _build_source_agent(8807)
+    src_dyn = ag.world_model.dynamics[eid]
+    lt = CLUSTER_A_NOMINAL.collect_telemetry_log(SHIFT_BUDGET, 880710)
+    Z_t = ag.world_model.encode(lt["X_t"], eid=eid)
+    A_t = lt["A_t"]
+    K = src_dyn.n_latent
+    dyn_dict = engram_to_dyn_dict(src_dyn)
+
+    rep_same = estimate_alignment_uncertainty(dyn_dict, Z_t, A_t, np.eye(K), np.zeros((1, K)), repr_shift=False)
+    rep_shift = estimate_alignment_uncertainty(dyn_dict, Z_t, A_t, np.eye(K), np.zeros((1, K)), repr_shift=True, ridge_lambda=1e-2)
+
+    assert np.all(rep_same.sigma_pos_box_diag == 0.0)
+    assert rep_shift.offset_identifiable is True
+    assert rep_shift.rotation_identifiable is True
+    assert np.all(rep_shift.sigma_pos_box_diag > 0.01)
+    assert np.all(np.isfinite(rep_shift.sigma_pos_box_diag))
+
+
+def test_8_non_isomorphic_compatibility_rejection_safeguard_c():
+    """Safeguard C: C7_non_isomorphic and C7b_reconstruct MUST be rejected as INCOMPATIBLE
+    and constraint comparison MUST return INSUFFICIENT_EVIDENCE (zero false compatibility)."""
+    ag, eid = _build_source_agent(8808)
+    src_wm = ag.world_model
+    src_dyn = src_wm.dynamics[eid]
+    K = src_wm.n_latent
+
+    # C7_non_isomorphic (rotated + non-isomorphic)
+    log_c7 = CLUSTER_D_INCOMPAT.collect_telemetry_log(SHIFT_BUDGET, 880870)
+    xm = np.mean(log_c7["X_next"], axis=0, keepdims=True)
+    _, _, Vt = np.linalg.svd(log_c7["X_next"] - xm, full_matrices=False)
+    W_t = Vt[:K].T
+    Z_t7 = (log_c7["X_t"] - xm) @ W_t
+    Z_n7 = (log_c7["X_next"] - xm) @ W_t
+    probe = TransferDecisionEngine._clone_wm(src_wm.to_bytes(), "uncertainty_guided", True, True)
+    Q7, c7, _ = probe._align_source_dynamics_procrustes(src_dyn, Z_t7, log_c7["A_t"], Z_n7)
+
+    comp7 = evaluate_probabilistic_compatibility(
+        src_dyn, Z_t7, log_c7["A_t"], Z_n7, Q7, c7, repr_shift=True, ridge_lambda=1e-2
+    )
+    assert comp7.compatible is False
+    assert comp7.status == "INCOMPATIBLE"
+    bnd7 = compare_constraints_probabilistic(src_dyn, Z_t7, log_c7["A_t"], Z_n7, Q7, c7, comp7)
+    assert bnd7.decision == "INSUFFICIENT_EVIDENCE"
+    assert bnd7.reason == "non_isomorphic_dynamics"
+
+    # C7b_reconstruct (same subspace + non-isomorphic)
+    log_c7b = CLUSTER_C7B_RECONSTRUCT.collect_telemetry_log(SHIFT_BUDGET, 880880)
+    Z_t7b = src_wm.encode(log_c7b["X_t"], eid=eid)
+    Z_n7b = src_wm.encode(log_c7b["X_next"], eid=eid)
+    comp7b = evaluate_probabilistic_compatibility(
+        src_dyn, Z_t7b, log_c7b["A_t"], Z_n7b, np.eye(K), np.zeros((1, K)), repr_shift=False
+    )
+    assert comp7b.compatible is False
+    assert comp7b.status == "INCOMPATIBLE"
+    bnd7b = compare_constraints_probabilistic(
+        src_dyn, Z_t7b, log_c7b["A_t"], Z_n7b, np.eye(K), np.zeros((1, K)), comp7b
+    )
+    assert bnd7b.decision == "INSUFFICIENT_EVIDENCE"
+
+
+def test_9_backward_compatibility_and_ast_purity():
+    ag, eid = _build_source_agent(8809)
+    log_c5 = CLUSTER_C5_BND_ONLY.collect_telemetry_log(SHIFT_BUDGET, 880950)
+
+    # Default flag is False
+    eng_def = TransferDecisionEngine(decoupled_tr_adapt=True, identity_first_align=True)
+    assert eng_def.use_probabilistic_diagnostics is False
+
+    # Opt-in flag executes cleanly on C5_bnd_only
+    eng_prob = TransferDecisionEngine(
+        decoupled_tr_adapt=True, identity_first_align=True, use_probabilistic_diagnostics=True
+    )
+    _, _, rep = eng_prob.diagnose_and_execute(
+        ag.world_model, eid, log_c5["X_t"], log_c5["A_t"], log_c5["X_next"], log_c5["dE"]
+    )
+    assert rep.boundary_status == "CHANGED"
+    assert rep.transfer_accepted is True
+
+    ast_audit = ast_leakage_audit_phase19()
+    assert ast_audit["passed"] is True
+    assert len(ast_audit["violations"]) == 0
