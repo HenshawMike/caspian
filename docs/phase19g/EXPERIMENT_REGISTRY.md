@@ -22,8 +22,8 @@
 | :---: | :--- | :--- |
 | **A** | Original Phase 19F-F `M6` baseline | `compatibility_gated_constraint_inference=True, use_probabilistic_diagnostics=False` |
 | **B** | Stage B uncertainty propagation only | `use_probabilistic_diagnostics=True, prob_iterative_em=False, prob_propagate_uncertainty=True` |
-| **C** | Stage C iterative inference only (baseline uncertainty) | `use_probabilistic_diagnostics=True, prob_iterative_em=True, prob_propagate_uncertainty=False` |
-| **D** | **Combined Stage B + Stage C architecture** | **`use_probabilistic_diagnostics=True, prob_iterative_em=True, prob_propagate_uncertainty=True`** |
+| **C** | Stage C iterative inference only (baseline uncertainty) | `use_probabilistic_diagnostics=True, prob_iterative_em=True, prob_propagate_uncertainty=False, prob_em_max_iters=2` |
+| **D** | **Combined Stage B + Stage C.1 architecture** | **`use_probabilistic_diagnostics=True, prob_iterative_em=True, prob_propagate_uncertainty=True, prob_em_max_iters=2, prob_constraint_mode="combined", fix_inner_align_cov=True`** |
 
 **Experimental Matrix:** All 8 core conditions (`C1_unchanged`, `C2_repr_only`, `C3_dyn_only` [`C01`], `C4_rew_only`, `C5_bnd_only`, `C6_combined`, `C7_non_isomorphic`, `C7b_reconstruct`), plus iteration sweep `max_iters in {1, 2, 3, 5, conv}` and Stage D sample-budget sweep `N in {40, 80, 120}`.
 

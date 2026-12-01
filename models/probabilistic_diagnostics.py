@@ -70,6 +70,7 @@ class AlignmentUncertaintyReport:
     sigma_joint: Optional[np.ndarray] = None  # (K+d, K+d) joint Fisher inverse for theta=[c, omega]
     max_cross_corr_c_omega: float = 0.0
     pca_subspace_var: float = 0.0             # Davis-Kahan PCA subspace perturbation variance (0 when noiseless)
+    sigma_rot_pos_box_diag: Optional[np.ndarray] = None  # (K,) rotation+PCA only position std (excludes offset Sigma_c)
 
 
 @dataclass
@@ -99,6 +100,10 @@ class FaceConstraintComparison:
     sigma_eff_hi: float
     alignment_snr: float
     n_probes: int
+    delta_span: float = 0.0           # (u_src - l_src) - (hi_e - lo_e)
+    sigma_span: float = float("inf")  # translation-invariant span SE (excludes offset Sigma_c)
+    z_span: float = 0.0               # |delta_span| / sigma_span (when both sides verified & active)
+    span_verified: bool = False       # True iff both source lo & hi faces verified
 
 
 @dataclass
@@ -406,6 +411,7 @@ def estimate_alignment_uncertainty(
             sigma_joint=np.zeros((K + d, K + d), dtype=float),
             max_cross_corr_c_omega=0.0,
             pca_subspace_var=0.0,
+            sigma_rot_pos_box_diag=np.zeros(K, dtype=float),
         )
 
     w = np.ones(N, dtype=float) if weights is None else np.asarray(weights, dtype=float).reshape(-1)
@@ -520,10 +526,12 @@ def estimate_alignment_uncertainty(
             else:
                 cov_r_pos_box = J_pos_box @ sigma_omega @ J_pos_box.T
                 rot_pos_vars[i] = np.maximum(np.diag(cov_r_pos_box), 0.0)
+        rot_only_var_box = np.median(rot_pos_vars, axis=0) + pca_var
         pos_var_box += np.median(rot_pos_vars, axis=0)
         reason = "ok"
     else:
         pos_var_box[:] = float("inf")
+        rot_only_var_box = np.full(K, float("inf"), dtype=float)
         reason = "unidentifiable_offset" if not offset_ok else "unidentifiable_rotation"
 
     return AlignmentUncertaintyReport(
@@ -543,6 +551,7 @@ def estimate_alignment_uncertainty(
         sigma_joint=sigma_joint,
         max_cross_corr_c_omega=round(max_cross_corr, 4),
         pca_subspace_var=pca_var,
+        sigma_rot_pos_box_diag=np.sqrt(np.maximum(rot_only_var_box, 0.0)),
     )
 
 
@@ -696,13 +705,23 @@ def compare_constraints_probabilistic(
     min_src_contacts: int = 3,
     min_face_probes: int = 2,
     min_alignment_snr: float = 1.5,
+    constraint_mode: str = "combined",
 ) -> ProbabilisticConstraintReport:
     """Compare target vs source box constraints propagating BOTH source-bound uncertainty
     (Safeguard B) and alignment offset/rotation position uncertainty (Safeguard A/C).
 
-    Eliminates raw coordinate thresholds (e.g. 0.04, 0.18, 0.35): all margins and test
-    statistics are normalized by projected transition noise + source bound SE + alignment SE.
+    Stage C.1 Task A (`constraint_mode`):
+      - "one_sided": Original Stage B/C one-sided lo/hi comparisons only.
+      - "span_only": Translation-invariant two-sided box span comparison ONLY:
+                     Delta_span = (u_src - l_src) - (hi_e - lo_e), where offset error delta_c
+                     cancels identically. Requires BOTH source sides verified and (for tightening)
+                     BOTH target endpoints actively contacted.
+      - "combined":  Evaluates BOTH one-sided AND translation-invariant span diagnostics; fires
+                     CHANGED if either exceeds z_crit, so single-face asymmetric violations are
+                     never concealed while symmetric tightening under repr_shift is recovered.
     """
+    if constraint_mode not in ("one_sided", "span_only", "combined"):
+        raise ValueError(f"Unsupported constraint_mode: {constraint_mode!r}")
     if not compat_report.compatible:
         return ProbabilisticConstraintReport(
             decision="INSUFFICIENT_EVIDENCE",
@@ -750,6 +769,11 @@ def compare_constraints_probabilistic(
     src_unc_list = estimate_source_boundary_uncertainty(src_dyn, min_src_contacts=min_src_contacts)
     src_unc_map = {(u.face_idx, u.side): u for u in src_unc_list}
     sig_pos_align = compat_report.alignment_uncertainty.sigma_pos_box_diag  # (K,)
+    sig_rot_only = (
+        compat_report.alignment_uncertainty.sigma_rot_pos_box_diag
+        if compat_report.alignment_uncertainty.sigma_rot_pos_box_diag is not None
+        else np.zeros(K, dtype=float)
+    )
 
     per_face: List[FaceConstraintComparison] = []
     any_changed = False
@@ -761,6 +785,7 @@ def compare_constraints_probabilistic(
         u_hi = src_unc_map[(k, "hi")]
         sig_proj = max(u_lo.sigma_proj, 1e-6)
         sig_al = float(sig_pos_align[k]) if np.isfinite(sig_pos_align[k]) else float("inf")
+        sig_rot = float(sig_rot_only[k]) if np.isfinite(sig_rot_only[k]) else float("inf")
 
         lo_e, hi_e = float(np.min(Vt[:, k])), float(np.max(Vt[:, k]))
         rad_k = max(0.5 * (u_src[k] - l_src[k]), sig_proj)
@@ -771,12 +796,17 @@ def compare_constraints_probabilistic(
         sig_eff_lo = float("inf")
         sig_eff_hi = float("inf")
         snr_best = 0.0
+        n_lo = 0
+        n_hi = 0
 
-        # Lower face comparison (only if source lower face is verified!)
+        # Active clipping evidence at empirical lower/upper ends (scale-invariant 2*sigma_proj margin)
+        act_lo = (Vu[:, k] < lo_e - 2.0 * sig_proj) & (Vt[:, k] <= lo_e + 2.0 * sig_proj)
+        act_hi = (Vu[:, k] > hi_e + 2.0 * sig_proj) & (Vt[:, k] >= hi_e - 2.0 * sig_proj)
+        n_lo = int(np.sum(act_lo))
+        n_hi = int(np.sum(act_hi))
+
+        # --- One-sided lower face comparison (only if source lower face is verified!) ---
         if u_lo.verified and np.isfinite(sig_al):
-            # Active clipping evidence near empirical lower bound (scale-invariant 2*sigma_proj margin)
-            act_lo = (Vu[:, k] < lo_e - 2.0 * sig_proj) & (Vt[:, k] <= lo_e + 2.0 * sig_proj)
-            n_lo = int(np.sum(act_lo))
             sig_eff_lo = math.sqrt((sig_proj ** 2) / max(n_lo, 1) + u_lo.sigma_bnd ** 2 + sig_al ** 2)
             if n_lo >= 2 and lo_e > l_src[k]:
                 shift_lo = lo_e - l_src[k]
@@ -788,10 +818,8 @@ def compare_constraints_probabilistic(
                 z_el = float(shift_el / max(sig_eff_lo, 1e-12))
                 snr_best = max(snr_best, float(shift_el / max(sig_al, sig_proj)))
 
-        # Upper face comparison (only if source upper face is verified!)
+        # --- One-sided upper face comparison (only if source upper face is verified!) ---
         if u_hi.verified and np.isfinite(sig_al):
-            act_hi = (Vu[:, k] > hi_e + 2.0 * sig_proj) & (Vt[:, k] >= hi_e - 2.0 * sig_proj)
-            n_hi = int(np.sum(act_hi))
             sig_eff_hi = math.sqrt((sig_proj ** 2) / max(n_hi, 1) + u_hi.sigma_bnd ** 2 + sig_al ** 2)
             if n_hi >= 2 and hi_e < u_src[k]:
                 shift_hi = u_src[k] - hi_e
@@ -803,18 +831,66 @@ def compare_constraints_probabilistic(
                 z_eh = float(shift_eh / max(sig_eff_hi, 1e-12))
                 snr_best = max(snr_best, float(shift_eh / max(sig_al, sig_proj)))
 
-        face_z = max(z_tl, z_th, z_el, z_eh)
+        # --- Translation-Invariant Two-Sided Span Diagnostic (Stage C.1 Task A) ---
+        # Delta_span = (u_src - l_src) - (hi_e - lo_e): offset error delta_c cancels identically!
+        delta_span = float((u_src[k] - l_src[k]) - (hi_e - lo_e))
+        span_verified = bool(u_lo.verified and u_hi.verified and np.isfinite(sig_rot))
+        sigma_span = float("inf")
+        z_span = 0.0
+        if span_verified:
+            sigma_span = math.sqrt(
+                (sig_proj ** 2) / max(n_lo, 1)
+                + (sig_proj ** 2) / max(n_hi, 1)
+                + u_lo.sigma_bnd ** 2
+                + u_hi.sigma_bnd ** 2
+                + 2.0 * (sig_rot ** 2)
+            )
+            if delta_span > 0.0 and n_lo >= 2 and n_hi >= 2:
+                # Tightening requires active wall clipping at BOTH empirical ends (prevents unvisited-space FPs)
+                z_span = float(delta_span / max(sigma_span, 1e-12))
+            elif delta_span < 0.0:
+                # Expansion: empirical span strictly exceeds verified source span
+                # Guard against single noisy outlier by verifying 2nd-most-extreme points also exceed span
+                if len(Vt) >= 6:
+                    s_sorted = np.sort(Vt[:, k])
+                    robust_emp_span = float(s_sorted[-2] - s_sorted[1])
+                    if robust_emp_span > (u_src[k] - l_src[k]):
+                        z_span = float((robust_emp_span - (u_src[k] - l_src[k])) / max(sigma_span, 1e-12))
+
+        one_sided_z = max(z_tl, z_th, z_el, z_eh)
+        one_sided_hit = bool(one_sided_z >= z_crit and (not repr_shift or snr_best >= min_alignment_snr))
+        span_hit = bool(span_verified and z_span >= z_crit)
+
+        if constraint_mode == "one_sided":
+            face_z = one_sided_z
+            is_hit = one_sided_hit
+            hit_reason = "probabilistic_bound_shift"
+        elif constraint_mode == "span_only":
+            face_z = z_span
+            is_hit = span_hit
+            hit_reason = "translation_invariant_span_shift"
+        else:  # "combined"
+            face_z = max(one_sided_z, z_span)
+            is_hit = bool(one_sided_hit or span_hit)
+            hit_reason = (
+                "probabilistic_bound_shift"
+                if (one_sided_hit and not span_hit)
+                else ("translation_invariant_span_shift" if (span_hit and not one_sided_hit) else "corroborated_one_sided_and_span_shift")
+            )
+
         max_z_all = max(max_z_all, face_z)
 
-        if not u_lo.verified and not u_hi.verified:
+        if constraint_mode == "span_only" and not span_verified:
             f_st, f_rsn = "INSUFFICIENT_EVIDENCE", "unverified_source_face"
-        elif face_z >= z_crit and (not repr_shift or snr_best >= min_alignment_snr):
-            f_st, f_rsn = "CHANGED", "probabilistic_bound_shift"
+        elif not u_lo.verified and not u_hi.verified:
+            f_st, f_rsn = "INSUFFICIENT_EVIDENCE", "unverified_source_face"
+        elif is_hit:
+            f_st, f_rsn = "CHANGED", hit_reason
             any_changed = True
             n_verified_tested += 1
         elif n_probes_k < min_face_probes:
             f_st, f_rsn = "INSUFFICIENT_EVIDENCE", "insufficient_boundary_contact"
-        elif repr_shift and face_z >= 2.0 and snr_best < min_alignment_snr:
+        elif constraint_mode != "span_only" and repr_shift and one_sided_z >= 2.0 and snr_best < min_alignment_snr and not span_verified:
             f_st, f_rsn = "INSUFFICIENT_EVIDENCE", "low_alignment_snr"
         else:
             f_st, f_rsn = "UNCHANGED", "sufficient_evidence_unchanged"
@@ -828,11 +904,16 @@ def compare_constraints_probabilistic(
                 sigma_eff_lo=(round(sig_eff_lo, 5) if np.isfinite(sig_eff_lo) else float("inf")),
                 sigma_eff_hi=(round(sig_eff_hi, 5) if np.isfinite(sig_eff_hi) else float("inf")),
                 alignment_snr=round(snr_best, 4), n_probes=n_probes_k,
+                delta_span=round(delta_span, 5),
+                sigma_span=(round(sigma_span, 5) if np.isfinite(sigma_span) else float("inf")),
+                z_span=round(z_span, 4),
+                span_verified=span_verified,
             )
         )
 
     if any_changed:
-        return ProbabilisticConstraintReport("CHANGED", "probabilistic_bound_shift", round(max_z_all, 4), n_verified_tested, per_face)
+        changed_reasons = [f.reason for f in per_face if f.status == "CHANGED"]
+        return ProbabilisticConstraintReport("CHANGED", changed_reasons[0], round(max_z_all, 4), n_verified_tested, per_face)
     if n_verified_tested < 2:
         reasons = [f.reason for f in per_face if f.status == "INSUFFICIENT_EVIDENCE"]
         top_reason = reasons[0] if reasons else "insufficient_boundary_contact"
@@ -1014,9 +1095,14 @@ def weighted_alignment_m_step(
     c_cur: np.ndarray,
     weights: np.ndarray,
     max_cond: float = 1e8,
+    sigma_align_fixed: Optional[np.ndarray] = None,
+    pi_cur: Tuple[float, float, float] = (0.70, 0.20, 0.10),
+    obs_ll_cur: Optional[float] = None,
 ) -> Tuple[np.ndarray, np.ndarray, bool, str]:
     """Generalized EM M-step: damped Gauss-Newton update on (c, omega) in R^K x so(K)
-    with backtracking line search guaranteeing non-decreasing weighted interior log-likelihood.
+    with backtracking line search verified directly against the exact observed-data
+    mixture log-likelihood L(theta, pi; Sigma_eff^fixed) so every accepted step satisfies
+    strict Generalized EM monotonicity L(theta^{t+1}, pi^t) >= L(theta^t, pi^t).
     """
     from scipy.linalg import expm
 
@@ -1073,7 +1159,11 @@ def weighted_alignment_m_step(
     if step_norm_om > 0.35:
         dom = dom * (0.35 / step_norm_om)
 
-    ll0 = _weighted_interior_ll(src_dyn, Z_t, A_t, Z_next, Q_cur, c_cur, weights, max_cond=max_cond)
+    ll0 = (
+        float(obs_ll_cur)
+        if obs_ll_cur is not None
+        else _weighted_interior_ll(src_dyn, Z_t, A_t, Z_next, Q_cur, c_cur, weights, max_cond=max_cond)
+    )
     best_Q, best_c = Q_cur.copy(), c_cur.copy()
     for alpha_ls in (1.0, 0.5, 0.25, 0.1, 0.05):
         Omega = np.tensordot(alpha_ls * dom, E_basis, axes=([0], [0]))  # skew-symmetric KxK
@@ -1082,7 +1172,16 @@ def weighted_alignment_m_step(
         Uq, _, Vtq = np.linalg.svd(Q_try, full_matrices=False)
         Q_try = Uq @ Vtq
         c_try = (c_row + (alpha_ls * dc).reshape(1, K))
-        ll_try = _weighted_interior_ll(src_dyn, Z_t, A_t, Z_next, Q_try, c_try, weights, max_cond=max_cond)
+        if obs_ll_cur is not None and sigma_align_fixed is not None:
+            dyn_try = CaspianWorldModel._transform_dynamics_candidate(src_dyn, Q_try, c_try)
+            C_pred_try, _, ok_try = compute_predictive_covariance(dyn_try, Z_t, A_t, max_cond=max_cond)
+            if not ok_try:
+                continue
+            _, ll_try, _, _ = compute_mixture_responsibilities(
+                dyn_try, Z_t, A_t, Z_next, C_pred_try + sigma_align_fixed, pi=pi_cur, max_cond=max_cond
+            )
+        else:
+            ll_try = _weighted_interior_ll(src_dyn, Z_t, A_t, Z_next, Q_try, c_try, weights, max_cond=max_cond)
         if ll_try >= ll0 - 1e-9:
             best_Q, best_c = Q_try, c_try
             break
@@ -1106,14 +1205,18 @@ def run_iterative_probabilistic_inference(
     min_compat_frac: float = 0.50,
     ridge_lambda: float = 0.0,
     max_cond: float = 1e8,
+    constraint_mode: str = "combined",
+    fix_inner_align_cov: bool = True,
 ) -> IterativeInferenceReport:
-    """Formal 3-class latent-variable Generalized EM iterative inference engine (Stage C).
+    """Formal 3-class latent-variable Generalized EM iterative inference engine (Stage C / C.1).
 
-    Supports:
-      - Configurable iteration counts: max_iters in {1, 2, 3, 5, ...}
-      - Convergence-based stopping (only declares `converged=True` when ALL tolerances are met!)
-      - Explicit detection of oscillation, divergence, singular updates, and degenerate responsibilities
-      - Ablation C (`propagate_uncertainty=False`) vs Ablation D (`propagate_uncertainty=True`)
+    Stage C.1 Task B (Inner-Loop Covariance Stability):
+    When `fix_inner_align_cov=True` (default), `Sigma_align_dyn` is initialized ONCE from the
+    source noise model at `(Q_init, c_init)` and held FIXED throughout the inner EM iterations,
+    guaranteeing a single well-defined fixed-covariance observed-data mixture log-likelihood:
+        L(theta, pi) = sum_i log sum_j pi_j p(r_i(theta) | z_i=j; Sigma_eff,i^fixed).
+    After inner-loop termination, the final joint Fisher alignment covariance is recomputed once
+    at `(Q_final, c_final)` using the converged interior weights for downstream inference.
     """
     Z_arr = np.asarray(Z_t, dtype=float)
     A_arr = np.asarray(A_t, dtype=int).reshape(-1)
@@ -1139,6 +1242,19 @@ def run_iterative_probabilistic_inference(
     resp_cur = np.tile(np.array([0.70, 0.20, 0.10]), (N, 1))
     compat_cur: Optional[ProbabilisticCompatibilityReport] = None
 
+    # Initialize fixed inner-loop alignment covariance once at (Q_init, c_init) from source noise model
+    dyn_0 = (
+        CaspianWorldModel._transform_dynamics_candidate(src_dyn, Q_cur, c_cur)
+        if repr_shift
+        else engram_to_dyn_dict(src_dyn)
+    )
+    align_0 = estimate_alignment_uncertainty(
+        dyn_0, Z_arr, A_arr, Q_cur, c_cur, repr_shift=(repr_shift and propagate_uncertainty),
+        weights=None, ridge_lambda=ridge_lambda, max_cond=max_cond,
+        use_joint_fisher=use_joint_fisher, X_obs=X_obs,
+    )
+    sigma_align_fixed = align_0.sigma_align_dyn.copy() if propagate_uncertainty else np.zeros((N, K, K), dtype=float)
+
     for it in range(1, max(int(max_iters), 1) + 1):
         dyn_t = (
             CaspianWorldModel._transform_dynamics_candidate(src_dyn, Q_cur, c_cur)
@@ -1151,13 +1267,16 @@ def run_iterative_probabilistic_inference(
             stop_reason = "singular_predictive_cov"
             break
 
-        w_for_align = resp_cur[:, 0] if it > 1 else None
-        align_rep = estimate_alignment_uncertainty(
-            dyn_t, Z_arr, A_arr, Q_cur, c_cur, repr_shift=(repr_shift and propagate_uncertainty),
-            weights=w_for_align, ridge_lambda=ridge_lambda, max_cond=max_cond,
-            use_joint_fisher=use_joint_fisher, X_obs=X_obs,
-        )
-        C_eff = C_pred + (align_rep.sigma_align_dyn if propagate_uncertainty else 0.0)
+        if fix_inner_align_cov:
+            C_eff = C_pred + sigma_align_fixed
+        else:
+            w_for_align = resp_cur[:, 0] if it > 1 else None
+            align_rep = estimate_alignment_uncertainty(
+                dyn_t, Z_arr, A_arr, Q_cur, c_cur, repr_shift=(repr_shift and propagate_uncertainty),
+                weights=w_for_align, ridge_lambda=ridge_lambda, max_cond=max_cond,
+                use_joint_fisher=use_joint_fisher, X_obs=X_obs,
+            )
+            C_eff = C_pred + (align_rep.sigma_align_dyn if propagate_uncertainty else 0.0)
 
         # --- E-step ---
         resp_new, obs_ll, deg, deg_rsn = compute_mixture_responsibilities(
@@ -1180,7 +1299,10 @@ def run_iterative_probabilistic_inference(
         Q_next, c_next = Q_cur.copy(), c_cur.copy()
         if repr_shift:
             Q_next, c_next, sing, sing_rsn = weighted_alignment_m_step(
-                src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur, resp_new[:, 0], max_cond=max_cond
+                src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur, resp_new[:, 0], max_cond=max_cond,
+                sigma_align_fixed=(sigma_align_fixed if fix_inner_align_cov else None),
+                pi_cur=pi_cur,
+                obs_ll_cur=(obs_ll if fix_inner_align_cov else None),
             )
             if sing:
                 singular_upd = True
@@ -1192,7 +1314,7 @@ def run_iterative_probabilistic_inference(
         d_Q = float(np.linalg.norm(Q_next - Q_cur, ord="fro"))
         d_c = float(np.linalg.norm(c_next - c_cur))
 
-        # Damped mixture prior update (bounded away from 0/1 to prevent empty-class collapse)
+        # Exact EM mixture prior update (bounded away from 0/1 to prevent empty-class collapse)
         pi_emp = np.clip(np.mean(resp_new, axis=0), 0.02, 0.96)
         pi_emp /= float(np.sum(pi_emp))
         pi_next = (round(float(pi_emp[0]), 4), round(float(pi_emp[1]), 4), round(float(pi_emp[2]), 4))
@@ -1236,7 +1358,7 @@ def run_iterative_probabilistic_inference(
             if convergence_stopping:
                 break
 
-    # Final compatibility & constraint evaluation using the final alignment and joint uncertainty
+    # Final outer-step compatibility & constraint evaluation at (Q_final, c_final)
     final_compat = evaluate_probabilistic_compatibility(
         src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur,
         repr_shift=repr_shift, min_compat_frac=min_compat_frac,
@@ -1256,7 +1378,8 @@ def run_iterative_probabilistic_inference(
         )
 
     final_bnd = compare_constraints_probabilistic(
-        src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur, final_compat
+        src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur, final_compat,
+        constraint_mode=constraint_mode,
     )
 
     return IterativeInferenceReport(

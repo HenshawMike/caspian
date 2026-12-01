@@ -501,3 +501,125 @@ def test_15_c01_c2_and_determinism_and_ablation_flags():
     )
     _, _, r_c = eng_c.diagnose_and_execute(ag.world_model, eid, log_c2["X_t"], log_c2["A_t"], log_c2["X_next"], log_c2["dE"])
     assert r_c.decision in ("PRESERVE", "ADAPT", "RECONSTRUCT", "REJECT")
+
+
+# ---------------------------------------------------------------------------
+# Phase 19G Stage C.1 Tests (Task A: Span Diagnostic, Task B: Fixed Inner Cov)
+# ---------------------------------------------------------------------------
+
+def test_16_span_diagnostic_geometries_and_asymmetry():
+    """Task A: Verify translation-invariant span diagnostic across symmetric tightening,
+    expansion, pure translation shift, unchanged bounds, unverified faces, and asymmetric
+    single-face violations (ensuring span never conceals single-face violations)."""
+    from models.probabilistic_diagnostics import (
+        AlignmentUncertaintyReport,
+        ProbabilisticCompatibilityReport,
+    )
+
+    ag, eid = _build_source_agent(8831)
+    src_dyn = copy.deepcopy(ag.world_model.dynamics[eid])
+    K, A = src_dyn.n_latent, src_dyn.n_actions
+    # Set exact verified source box [-1.6, 1.6] on faces 0..3 with U_box = I for clean geometric test
+    src_dyn.U_box = np.eye(K, dtype=float)
+    src_dyn.z_min = np.full(K, -1.60, dtype=float)
+    src_dyn.z_max = np.full(K, +1.60, dtype=float)
+    src_dyn.src_face_contacts_lo = np.array([20, 20, 20, 20], dtype=int)
+    src_dyn.src_face_contacts_hi = np.array([20, 20, 20, 20], dtype=int)
+    src_dyn.src_face_contact_std_lo = np.full(K, 0.02, dtype=float)
+    src_dyn.src_face_contact_std_hi = np.full(K, 0.02, dtype=float)
+    src_dyn.theta_trans[:, 1:, :] = 0.0
+    src_dyn.theta_trans[:, 0, :] = 0.0
+    src_dyn.theta_trans[1, 0, :] = np.array([+0.5, 0.0, 0.0, 0.0])
+    src_dyn.theta_trans[2, 0, :] = np.array([-0.5, 0.0, 0.0, 0.0])
+
+    # Synthetic compatible report with LARGE offset uncertainty (sigma_pos=0.25) but TINY rotation std (0.01)
+    al_rep = AlignmentUncertaintyReport(
+        repr_shift=True, offset_identifiable=True, rotation_identifiable=True,
+        sigma_c_fisher=0.0625 * np.eye(K), sigma_c_sandwich=0.0625 * np.eye(K),
+        sigma_omega=1e-4 * np.eye(6), sigma_align_dyn=np.zeros((24, K, K)),
+        sigma_pos_box_diag=np.full(K, 0.25), cond_info_c=10.0, cond_info_omega=10.0,
+        rank_info_c=K, rank_info_omega=6, sigma_rot_pos_box_diag=np.full(K, 0.01),
+    )
+    comp_rep = ProbabilisticCompatibilityReport(
+        compatible=True, status="COMPATIBLE", reason="compatible_dynamics", f_compat_prob=1.0,
+        per_action_d2_per_dim=[1.0] * A, per_action_chi2_sf=[0.5] * A,
+        per_action_compatible=[True] * A, max_cov_cond=10.0, all_cov_valid=True,
+        alignment_uncertainty=al_rep,
+    )
+
+    def _make_clipped_batch(lo_val: float, hi_val: float, shift: float = 0.0):
+        Z_t = np.zeros((24, K), dtype=float)
+        A_t = np.array([1] * 8 + [2] * 8 + [0] * 8, dtype=int)
+        Z_t[:8, 0] = hi_val - 0.10 + shift    # action 1 pushes +0.5 -> clips at hi_val + shift
+        Z_t[8:16, 0] = lo_val + 0.10 + shift  # action 2 pushes -0.5 -> clips at lo_val + shift
+        Z_t[16:, :] = shift
+        Z_n = Z_t.copy()
+        Z_n[:8, 0] = hi_val + shift
+        Z_n[8:16, 0] = lo_val + shift
+        return Z_t, A_t, Z_n
+
+    # 1. Symmetric tightening [-1.15, +1.15] with +0.20 translation shift:
+    #    one_sided is masked by sigma_pos=0.25, but span_only & combined detect CHANGED!
+    Zt, At, Zn = _make_clipped_batch(-1.15, +1.15, shift=0.20)
+    r_one = compare_constraints_probabilistic(src_dyn, Zt, At, Zn, np.eye(K), np.zeros((1, K)), comp_rep, constraint_mode="one_sided")
+    r_spn = compare_constraints_probabilistic(src_dyn, Zt, At, Zn, np.eye(K), np.zeros((1, K)), comp_rep, constraint_mode="span_only")
+    r_cmb = compare_constraints_probabilistic(src_dyn, Zt, At, Zn, np.eye(K), np.zeros((1, K)), comp_rep, constraint_mode="combined")
+    assert r_spn.decision == "CHANGED"
+    assert r_cmb.decision == "CHANGED"
+    assert r_spn.per_face[0].z_span > 3.2
+
+    # 2. Pure translation-only shift (unchanged box [-1.60, +1.60] shifted by +0.22):
+    #    span_only MUST NOT fire CHANGED!
+    Zt_tr, At_tr, Zn_tr = _make_clipped_batch(-1.60, +1.60, shift=0.22)
+    r_spn_tr = compare_constraints_probabilistic(src_dyn, Zt_tr, At_tr, Zn_tr, np.eye(K), np.zeros((1, K)), comp_rep, constraint_mode="span_only")
+    assert r_spn_tr.decision != "CHANGED"
+    assert abs(r_spn_tr.per_face[0].delta_span) < 1e-6
+
+    # 3. Expansion [-2.10, +2.10]: span_only & combined detect CHANGED
+    Zt_ex, At_ex, Zn_ex = _make_clipped_batch(-2.10, +2.10, shift=0.0)
+    r_spn_ex = compare_constraints_probabilistic(src_dyn, Zt_ex, At_ex, Zn_ex, np.eye(K), np.zeros((1, K)), comp_rep, constraint_mode="span_only")
+    assert r_spn_ex.decision == "CHANGED"
+
+    # 4. Asymmetric single-face violation with unverified lower face (only hi face verified & tightened to +0.40):
+    #    span_only cannot verify span, but combined catches the single-face violation via one_sided!
+    src_asym = copy.deepcopy(src_dyn)
+    src_asym.src_face_contacts_lo[0] = 0  # lower face unverified!
+    Zt_as, At_as, Zn_as = _make_clipped_batch(-1.60, +0.40, shift=0.0)
+    r_spn_as = compare_constraints_probabilistic(src_asym, Zt_as, At_as, Zn_as, np.eye(K), np.zeros((1, K)), comp_rep, constraint_mode="span_only")
+    r_cmb_as = compare_constraints_probabilistic(src_asym, Zt_as, At_as, Zn_as, np.eye(K), np.zeros((1, K)), comp_rep, constraint_mode="combined")
+    assert r_spn_as.per_face[0].span_verified is False
+    assert r_spn_as.per_face[0].status == "INSUFFICIENT_EVIDENCE"
+    assert r_cmb_as.decision == "CHANGED"  # Span NEVER conceals a single-face violation!
+
+
+def test_17_fixed_inner_cov_monotonicity_and_stability():
+    """Task B: Verify holding Sigma_align_dyn fixed during inner EM eliminates diverging_loglik
+    and produces clean non-decreasing likelihood trajectories across max_iters in {1, 2, 3, 5}."""
+    from experiments.phase19c_experiments import CLUSTER_C2_CONTROLLABLE
+    from models.probabilistic_diagnostics import run_iterative_probabilistic_inference
+
+    ag, eid = _build_source_agent(8832)
+    src_wm = ag.world_model
+    src_dyn = src_wm.dynamics[eid]
+    K = src_wm.n_latent
+
+    lt = CLUSTER_C2_CONTROLLABLE.collect_telemetry_log(SHIFT_BUDGET, 883260)
+    xm = np.mean(lt["X_next"], axis=0, keepdims=True)
+    _, _, Vt = np.linalg.svd(lt["X_next"] - xm, full_matrices=False)
+    W_t = Vt[:K].T
+    Z_t = (lt["X_t"] - xm) @ W_t
+    Z_n = (lt["X_next"] - xm) @ W_t
+    probe = TransferDecisionEngine._clone_wm(src_wm.to_bytes(), "uncertainty_guided", True, True)
+    Q0, c0, _ = probe._align_source_dynamics_procrustes(src_dyn, Z_t, lt["A_t"], Z_n)
+
+    for n_it in (1, 2, 3, 5):
+        rep = run_iterative_probabilistic_inference(
+            src_dyn, Z_t, lt["A_t"], Z_n, Q0, c0,
+            repr_shift=True, max_iters=n_it, convergence_stopping=False,
+            propagate_uncertainty=True, X_obs=lt["X_next"], fix_inner_align_cov=True,
+        )
+        assert rep.diverging is False
+        assert rep.singular_update is False
+        # Every inner iteration step should be non-decreasing (within numerical tolerance)
+        for tr in rep.trace[1:]:
+            assert tr.delta_loglik >= -1e-2

@@ -65,6 +65,7 @@ class TransferDecisionEngine:
         prob_propagate_uncertainty: bool = True,
         prob_em_max_iters: int = 3,
         prob_em_conv_stop: bool = True,
+        prob_constraint_mode: str = "combined",
     ):
         self.n_cv_folds = int(n_cv_folds)
         self.w_dyn = float(w_dyn)
@@ -81,6 +82,7 @@ class TransferDecisionEngine:
         self.prob_propagate_uncertainty = bool(prob_propagate_uncertainty)
         self.prob_em_max_iters = int(prob_em_max_iters)
         self.prob_em_conv_stop = bool(prob_em_conv_stop)
+        self.prob_constraint_mode = str(prob_constraint_mode)
 
     @staticmethod
     def _clone_wm(
@@ -273,7 +275,9 @@ class TransferDecisionEngine:
                     propagate_uncertainty=self.prob_propagate_uncertainty,
                     X_obs=X_next,
                     min_compat_frac=self.min_compat_frac,
-                    ridge_lambda=(0.0 if repr_shift else 0.0),
+                    ridge_lambda=0.0,
+                    constraint_mode=self.prob_constraint_mode,
+                    fix_inner_align_cov=True,
                 )
                 Q_diag, c_diag = em_rep.Q_final, em_rep.c_final
                 f_compat = float(em_rep.compat_report.f_compat_prob)
@@ -288,7 +292,8 @@ class TransferDecisionEngine:
                 )
                 f_compat = float(prob_compat.f_compat_prob)
                 prob_bnd = compare_constraints_probabilistic(
-                    src_dyn, Z_t_diag, A_t, Z_n_diag, Q_diag, c_diag, prob_compat
+                    src_dyn, Z_t_diag, A_t, Z_n_diag, Q_diag, c_diag, prob_compat,
+                    constraint_mode=self.prob_constraint_mode,
                 )
             boundary_status = str(prob_bnd.decision)
             boundary_reason = str(prob_bnd.reason)
