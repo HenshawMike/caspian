@@ -344,6 +344,69 @@ class ConstraintInferenceModule:
             reason=reason,
         )
 
+    @staticmethod
+    def compute_interior_compatibility(
+        src_wm: CaspianWorldModel,
+        eid_src: int,
+        Z_t_in_src: np.ndarray,
+        A_t: np.ndarray,
+        Z_n_in_src: np.ndarray,
+        median_mse_thresh: float = 0.025,
+    ) -> float:
+        """Compute boundary-robust interior dynamics compatibility fraction in [0, 1].
+
+        First-principles rationale (Dynamics != Constraints):
+        A naive mean-residual compatibility check over all transitions is corrupted when a
+        tightened boundary clips 30-50% of transitions (false non-isomorphism on C6/B1).
+        Evaluating the MEDIAN (50th-percentile) per-action transition MSE in source latent
+        coordinates excludes wall-clipped tails while remaining high whenever interior
+        dynamics are genuinely non-isomorphic (C7, C7b).
+        """
+        src_dyn = src_wm.dynamics[eid_src]
+        A = src_wm.n_actions
+        Psi = np.hstack([np.ones((len(Z_t_in_src), 1), dtype=float), Z_t_in_src])
+        ok = 0
+        for a in range(1, A):
+            ia = np.where(A_t == a)[0]
+            if len(ia) < 3:
+                ok += 1
+                continue
+            res = Z_n_in_src[ia] - (Z_t_in_src[ia] + Psi[ia] @ src_dyn.theta_trans[a])
+            if float(np.median(np.mean(res ** 2, axis=1))) <= float(median_mse_thresh):
+                ok += 1
+        return float(ok / max(A - 1, 1))
+
+    def diagnose_from_aligned_latents(
+        self,
+        src_wm: CaspianWorldModel,
+        eid_src: int,
+        Z_t_in_src: np.ndarray,
+        A_t: np.ndarray,
+        Z_n_in_src: np.ndarray,
+    ) -> ConstraintDiagnosisReport:
+        """Run constraint inference directly on already-aligned source-frame latents (zero redundant SVD)."""
+        src_dyn = src_wm.dynamics[eid_src]
+        A = src_wm.n_actions
+        Psi = np.hstack([np.ones((len(Z_t_in_src), 1), dtype=float), Z_t_in_src])
+        Z_unc = np.zeros_like(Z_n_in_src)
+        action_interior_ok: List[bool] = [True] * A
+        for a in range(A):
+            ia = np.where(A_t == a)[0]
+            if len(ia) == 0:
+                continue
+            pred_a = Z_t_in_src[ia] + Psi[ia] @ src_dyn.theta_trans[a]
+            Z_unc[ia] = pred_a
+            if a > 0 and len(ia) >= 3:
+                sq_err = np.mean((pred_a - Z_n_in_src[ia]) ** 2, axis=1)
+                if float(np.percentile(sq_err, 25)) > self.interior_sq_thresh:
+                    action_interior_ok[a] = False
+        V_t = Z_t_in_src @ src_dyn.U_box
+        V_tgt = Z_n_in_src @ src_dyn.U_box
+        V_unc = Z_unc @ src_dyn.U_box
+        return self.diagnose_from_box_frame(
+            V_t, V_tgt, V_unc, A_t, src_dyn.z_min.copy(), src_dyn.z_max.copy(), action_interior_ok
+        )
+
     def diagnose(
         self,
         src_wm: CaspianWorldModel,
@@ -353,6 +416,7 @@ class ConstraintInferenceModule:
         X_next: np.ndarray,
         f_compat: Optional[float] = None,
         min_compat_frac: float = 0.50,
+        aligned_src_latents: Optional[Tuple[np.ndarray, np.ndarray]] = None,
     ) -> ConstraintDiagnosisReport:
         """End-to-end neutral constraint inference and comparative boundary-shift diagnosis.
 
@@ -378,6 +442,10 @@ class ConstraintInferenceModule:
                 action_interior_ok=[False] * src_wm.n_actions,
                 per_face=[],
                 reason="incompatible_representation",
+            )
+        if aligned_src_latents is not None:
+            return self.diagnose_from_aligned_latents(
+                src_wm, eid_src, aligned_src_latents[0], A_t, aligned_src_latents[1]
             )
         V_t, V_tgt, V_unc, l_src, u_src, act_ok = self.align_to_source_box_frame(
             src_wm, eid_src, X_t, A_t, X_next

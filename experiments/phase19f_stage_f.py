@@ -65,8 +65,8 @@ def _bootstrap_ci(vals: List[float], n_boot: int = 2000, seed: int = 42100) -> T
 
 def _compute_neutral_f_compat(
     src_wm: CaspianWorldModel, eid_src: int, X_t: np.ndarray, A_t: np.ndarray, X_next: np.ndarray
-) -> float:
-    """Compute label-free action compatibility fraction f_compat identically to TransferDecisionEngine."""
+) -> Tuple[float, np.ndarray, np.ndarray]:
+    """Compute label-free boundary-robust action compatibility fraction f_compat_gate and aligned source latents."""
     src_dyn = src_wm.dynamics[eid_src]
     K = src_wm.n_latent
     A = src_wm.n_actions
@@ -75,6 +75,7 @@ def _compute_neutral_f_compat(
     if r_sub <= 0.12:
         Z_t = src_wm.encode(X_t, eid=eid_src)
         Z_n = src_wm.encode(X_next, eid=eid_src)
+        Z_t_s, Z_n_s = Z_t, Z_n
         dec_id = TransferDecisionEngine._evaluate_identity_compatibility(probe_wm, src_dyn, Z_t, A_t, Z_n)
         n_id = sum(1 for a_i in range(1, A) if dec_id["action_decisions"][a_i] == "TRANSFER")
         if n_id >= 2:
@@ -88,9 +89,14 @@ def _compute_neutral_f_compat(
         W_t = Vt[:K].T
         Z_t = (X_t - x_mean_t) @ W_t
         Z_n = (X_next - x_mean_t) @ W_t
+        Q_hat, c_hat, _ = probe_wm._align_source_dynamics_procrustes(src_dyn, Z_t, A_t, Z_n)
+        Z_t_s = (Z_t - c_hat) @ Q_hat.T
+        Z_n_s = (Z_n - c_hat) @ Q_hat.T
         _, dec = probe_wm._evaluate_selective_transfer(src_dyn, Z_t, A_t, Z_n, mode="uncertainty_guided")
     act_decs = list(dec.get("action_decisions", ["RECONSTRUCT"] * A))
-    return float(sum(1 for a in range(1, A) if act_decs[a] == "TRANSFER") / max(A - 1, 1))
+    f_raw = float(sum(1 for a in range(1, A) if act_decs[a] == "TRANSFER") / max(A - 1, 1))
+    f_int = ConstraintInferenceModule.compute_interior_compatibility(src_wm, eid_src, Z_t_s, A_t, Z_n_s)
+    return max(f_raw, f_int), Z_t_s, Z_n_s
 
 
 def _ci_latency(
@@ -147,7 +153,7 @@ def run_single_seed_stage_f(seed: int) -> Dict[str, Any]:
     m6_diag_times_ms: List[float] = []
     for idx, (rname, env, irad, rstep, zflag, exp3) in enumerate(stage_b_specs):
         log_t = collect_controlled_contact_log(env, SHIFT_BUDGET, seed * 100 + 10 + idx, irad, rstep, zflag)
-        f_comp = _compute_neutral_f_compat(src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"])
+        f_comp, Z_t_s, Z_n_s = _compute_neutral_f_compat(src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"])
         V_t, V_tgt, V_unc, l_s, u_s, act_ok = ci_mods["M5"].align_to_source_box_frame(
             src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"]
         )
@@ -158,6 +164,7 @@ def run_single_seed_stage_f(seed: int) -> Dict[str, Any]:
             rep = ci.diagnose(
                 src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"],
                 f_compat=(f_comp if gated else None), min_compat_frac=0.50,
+                aligned_src_latents=(Z_t_s, Z_n_s),
             )
             dt_ms = (time.perf_counter() - tm0) * 1000.0
             if mname == "M6":
@@ -193,7 +200,7 @@ def run_single_seed_stage_f(seed: int) -> Dict[str, Any]:
     sc_out: Dict[str, Any] = {}
     for idx, (cname, env, exp3) in enumerate(stage_c_specs):
         log_t = env.collect_telemetry_log(n_steps=SHIFT_BUDGET, seed=seed * 100 + 30 + idx)
-        f_comp = _compute_neutral_f_compat(src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"])
+        f_comp, Z_t_s, Z_n_s = _compute_neutral_f_compat(src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"])
         V_t, V_tgt, V_unc, l_s, u_s, act_ok = ci_mods["M5"].align_to_source_box_frame(
             src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"]
         )
@@ -204,6 +211,7 @@ def run_single_seed_stage_f(seed: int) -> Dict[str, Any]:
             rep = ci.diagnose(
                 src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"],
                 f_compat=(f_comp if gated else None), min_compat_frac=0.50,
+                aligned_src_latents=(Z_t_s, Z_n_s),
             )
             dt_ms = (time.perf_counter() - tm0) * 1000.0
             if mname == "M6":
@@ -217,13 +225,19 @@ def run_single_seed_stage_f(seed: int) -> Dict[str, Any]:
             }
         sc_out[cname] = {"expected": exp3, "f_compat": round(f_comp, 4), "mechanisms": m_res}
 
-    # --- 3. Downstream 7-Condition Integration Benchmark (C1..C7) ---
+    # --- 3. Downstream 8-Condition Integration Benchmark (C1..C7b) ---
     ds_out: Dict[str, Any] = {}
     m6_adapt_ms: List[float] = []
     m6_infer_ms: List[float] = []
-    for c_idx, (cname, env, true_axes, exp_decs) in enumerate(CORE_CONDITIONS):
-        log_t = env.collect_telemetry_log(n_steps=SHIFT_BUDGET, seed=seed * 100 + 60 + c_idx)
-        eval_seed = seed * 1000 + c_idx * 17
+    for cname, (env, s_off, ep_mult, true_sig, exp_dec, exp_acc) in CORE_CONDITIONS.items():
+        log_t = env.collect_telemetry_log(n_steps=SHIFT_BUDGET, seed=seed * 100 + s_off)
+        eval_seed = seed * 100 + ep_mult
+        true_axes = {
+            "repr_shift": bool(true_sig[0]),
+            "dyn_shift": bool(true_sig[1]),
+            "rew_shift": bool(true_sig[2]),
+            "bnd_shift": bool(true_sig[3]),
+        }
 
         # Scratch reference
         wm_scr = CaspianWorldModel(
@@ -231,11 +245,13 @@ def run_single_seed_stage_f(seed: int) -> Dict[str, Any]:
             seed=seed, boundary_aware=True, basis_sync=True, transfer_mode="full_reconstruction",
         )
         eid_scr = wm_scr.observe_transitions(log_t["X_t"], log_t["A_t"], log_t["X_next"], log_t["dE"])
-        sc_scr, _ = _eval_wm_episodes(wm_scr, eid_scr, env, seed=eval_seed)
+        ev_scr, _ = _eval_wm_episodes(wm_scr, eid_scr, env, seed_base=eval_seed)
+        sc_scr = float(ev_scr["mean_score"])
 
         cond_rec: Dict[str, Any] = {
             "true_axes": true_axes,
-            "expected_decisions": exp_decs,
+            "expected_decision": exp_dec,
+            "expected_accept": exp_acc,
             "scratch_score": round(sc_scr, 4),
             "mechanisms": {},
         }
@@ -243,7 +259,8 @@ def run_single_seed_stage_f(seed: int) -> Dict[str, Any]:
             wm_m, eid_m, rep_m = eng.diagnose_and_execute(
                 src_wm, eid_a, log_t["X_t"], log_t["A_t"], log_t["X_next"], log_t["dE"]
             )
-            sc_m, inf_ms = _eval_wm_episodes(wm_m, eid_m, env, seed=eval_seed)
+            ev_m, inf_ms = _eval_wm_episodes(wm_m, eid_m, env, seed_base=eval_seed)
+            sc_m = float(ev_m["mean_score"])
             if mname == "M6":
                 m6_adapt_ms.append(rep_m.compute_ms["total_decision_adapt_ms"])
                 m6_infer_ms.append(inf_ms)
@@ -493,15 +510,15 @@ def run_stage_f(seeds: List[int], out_path: Path, workers: int = 4) -> Dict[str,
     s_m6m2 = np.asarray(ds_agg["M6_m2"]["per_seed_scores"], dtype=float)
 
     raw_tests = {
-        "M6_vs_scratch": paired_stats(s_m6, s_scr),
-        "M6_vs_M0": paired_stats(s_m6, s_m0),
-        "M6_vs_M5": paired_stats(s_m6, s_m5),
-        "M6_vs_M6_m2": paired_stats(s_m6, s_m6m2),
+        "M6_vs_scratch": paired_stats(s_m6, s_scr, higher_is_better=True, seed=601),
+        "M6_vs_M0": paired_stats(s_m6, s_m0, higher_is_better=True, seed=602),
+        "M6_vs_M5": paired_stats(s_m6, s_m5, higher_is_better=True, seed=603),
+        "M6_vs_M6_m2": paired_stats(s_m6, s_m6m2, higher_is_better=True, seed=604),
     }
     keys = list(raw_tests.keys())
-    holm_ps = holm_bonferroni([raw_tests[k]["p_wilcoxon"] for k in keys])
-    for k, hp in zip(keys, holm_ps):
-        raw_tests[k]["p_holm"] = round(float(hp), 6)
+    holm_map = holm_bonferroni({k: raw_tests[k]["perm_p"] for k in keys})
+    for k in keys:
+        raw_tests[k]["p_holm"] = round(float(holm_map[k]), 6)
         raw_tests[k]["ci95_diff"] = _bootstrap_ci(
             (s_m6 - {"M6_vs_scratch": s_scr, "M6_vs_M0": s_m0, "M6_vs_M5": s_m5, "M6_vs_M6_m2": s_m6m2}[k]).tolist()
         )
@@ -527,10 +544,10 @@ def run_stage_f(seeds: List[int], out_path: Path, workers: int = 4) -> Dict[str,
     h3 = bool(sb_m6["f1"] >= 0.85 and sb_m6["b3_insuff_rate"] >= 0.90)
     h4 = bool(sc_m6["brier"] <= 0.12 and sc_m6["ece_5bin"] <= 0.12 and sc_m6["mean_latency"] <= 20.0)
     h5 = bool(
-        raw_tests["M6_vs_scratch"]["mean_diff"] >= 20.0
+        raw_tests["M6_vs_scratch"]["mean_delta"] >= 20.0
         and raw_tests["M6_vs_scratch"]["p_holm"] < 0.01
-        and raw_tests["M6_vs_M0"]["mean_diff"] >= -1.0
-        and raw_tests["M6_vs_M5"]["mean_diff"] >= -1.0
+        and raw_tests["M6_vs_M0"]["mean_delta"] >= -1.0
+        and raw_tests["M6_vs_M5"]["mean_delta"] >= -1.0
         and ds_m6["c7_neg_transfer_rate"] == 0.0
     )
     h6 = bool(

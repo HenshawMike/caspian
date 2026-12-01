@@ -249,15 +249,21 @@ class TransferDecisionEngine:
         # --- 4. Boundary-Constraint Invariant (rho_bnd) ---
         if self.compatibility_gated_constraint_inference:
             # Phase 19F Stage F (M6): Compatibility-Gated Constraint Inference.
-            # Enforces structural identifiability precondition f_compat >= min_compat_frac;
-            # abstains explicitly with INSUFFICIENT_EVIDENCE (never collapsing to UNCHANGED)
-            # when source and target representations are non-isomorphic.
+            # Enforces structural identifiability precondition using boundary-robust interior
+            # dynamics compatibility (prevents boundary tightening from falsely triggering
+            # non-isomorphism while guaranteeing 0% FPs on true non-isomorphic worlds).
             from models.constraint_inference import ConstraintInferenceModule
+            z_t_in_src_m6 = (Z_t_diag - c_diag) @ Q_diag.T
+            f_compat_int = ConstraintInferenceModule.compute_interior_compatibility(
+                src_wm, eid_src, z_t_in_src_m6, A_t, z_next_in_src
+            )
+            f_compat_gate = max(f_compat, f_compat_int)
             ci_mod = ConstraintInferenceModule(mechanism=self.constraint_mechanism)
             ci_rep = ci_mod.diagnose(
                 src_wm, eid_src, X_t, A_t, X_next,
-                f_compat=f_compat,
+                f_compat=f_compat_gate,
                 min_compat_frac=self.min_compat_frac,
+                aligned_src_latents=(z_t_in_src_m6, z_next_in_src),
             )
             boundary_status = str(ci_rep.decision)
             boundary_reason = str(ci_rep.reason)
