@@ -958,6 +958,46 @@ CURRICULUM_MODULES: List[Dict[str, Any]] = [
             ),
         ],
     },
+    {
+        "module_id": "Phase 19G",
+        "title": "Foundational Consolidation: Unified Probabilistic Inference, Joint Alignment Uncertainty & Exact ECM",
+        "code_files": [
+            "models/probabilistic_diagnostics.py",
+            "models/transfer_decision.py",
+            "models/world_model.py",
+            "experiments/phase19g_stage_d.py",
+            "tests/test_phase19g.py",
+            "docs/CSP-P19G-E001.docx",
+        ],
+        "first_principles": (
+            "Phase 19G resolved the three foundational Phase 19 architectural weaknesses (sequential point-estimate pipelining, raw coordinate "
+            "thresholds, and unmodeled alignment/source-boundary uncertainty) through four audited stages:\n"
+            "1. Stage A Audit disproved three prior assumptions: Q_epi is an orthogonal rotation matrix (not a covariance), C01_dyn_only FPs came "
+            "from unverified unvisited source faces in Cluster_A (4 of 8 faces have 0 contacts), and C2_repr_only FPs came from ill-conditioned "
+            "Procrustes offset c_hat solved through D_a = A_dyn - I ~ -0.14 I (amplifying noise 7.1x into boundary positions).\n"
+            "2. Stage B implemented exact scale-invariant Cholesky Mahalanobis compatibility (0.1x/1x/10x exact to 1e-14), honest source-face "
+            "uncertainty (UNVERIFIED_SOURCE_FACE when n_contacts < 3), and source-noise-derived Fisher/Sandwich alignment covariance.\n"
+            "3. Stage C/C.1/C.2b implemented full (K+d)x(K+d) joint Fisher alignment covariance I([c, omega]) (max |corr|=0.371), Davis-Kahan PCA "
+            "variance, translation-invariant span diagnostics, fixed inner-loop covariance, and exact float64 Dirichlet-MAP (alpha=1.02) ECM "
+            "guaranteeing L_MAP^{(t+1)} >= L_MAP^{(t)} - 1e-10 while tracking L_observed independently."
+        ),
+        "empirical_link": (
+            "Report CSP-P19G-E001 (locked confirmatory seeds 451–470, n=20, 0 prior evaluations): 7/8 MET — H1 (scale invariance 8.5e-14), "
+            "H2 (C7 & C7b FPR=0/20, 100% rejection, 0% C7 negative transfer), H3 (C2_repr_only FPR=1/20=5% vs A=40% & C=70%), H4 (C3 FPR=1/20=5%), "
+            "H6 (N=40->80->120: sig_pos 0.134->0.076, C6 recall 0.15->0.75 [5x], F1 0.656->0.843, DecAcc 90.0%->97.5%), H7 (MC ratios 0.92-0.97, "
+            "covered Brier=0.0692, ECE=0.0176 [13.2x better than A]), H8 (0/800 MAP monotonicity violations, 0% div/osc/sing, simplex err 2.22e-16). "
+            "Downstream gain +37.24 vs scratch (Holm p=0.00020). H5 NOT MET solely at N=40 (covF1=0.7778 vs 0.80) due to finite-sample C6 offset "
+            "uncertainty, rising to covF1=0.8657 at N=80 and F1=0.8434 at N=120."
+        ),
+        "defense_qa": [
+            (
+                "Why did neither Stage B alone (Config B) nor Stage C alone (Config C) solve C2_repr_only, whereas Config D cut FPR to 5%?",
+                "Config B still suffered ridge bias in the one-shot Procrustes offset c_hat (35% FPR), while Config C removed ridge bias via ECM "
+                "but omitted alignment covariance propagation (70% FPR). Only Config D combined unbiased weighted-interior ECM with joint Fisher "
+                "alignment covariance, cutting C2_repr_only FPR to 1/20 (5%) without inflating uncertainty on C7/C7b (0/20 FPR)."
+            ),
+        ],
+    },
 ]
 
 FUTURE_PHASES_ROADMAP = [

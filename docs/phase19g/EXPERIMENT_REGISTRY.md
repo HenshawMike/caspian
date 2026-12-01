@@ -45,3 +45,13 @@
 | **`P19G-H8`** | **Iterative Stability** | Across all compatible conditions (`C1–C6`): `divergence rate == 0.0%`, `oscillation rate <= 0.05`, and every non-converged or degenerate case (`C7`/`C7b`) is explicitly flagged without silent acceptance. |
 
 A hypothesis that misses its pre-registered threshold in Stage D will be reported honestly as `NOT MET`.
+
+---
+
+## 4. Stage D Confirmatory Execution Record (Appended Post-Execution; Thresholds Unchanged)
+
+- **Frozen Model Base Commit:** `dcc4d68c68e83c977cb8e8c8bb19084e1ae772a6` (`0` lines modified in `models/`)
+- **Confirmatory Results File:** `logs/phase19g/p19g_stage_d_confirmatory_results.json`
+- **Confirmatory Output SHA-256:** `091e14b998bf1296e8adf709991af1928303744594f772578e1bccbb5340dfa4`
+- **Official Verdicts (`7/8` `MET`):** `P19G-H1: MET`, `P19G-H2: MET`, `P19G-H3: MET`, `P19G-H4: MET`, `P19G-H5: NOT MET`, `P19G-H6: MET`, `P19G-H7: MET`, `P19G-H8: MET`.
+- **Reports:** `reports/phase19g/PHASE_19G_FINAL_REPORT.md`, `docs/CSP-P19G-E001.docx`.
