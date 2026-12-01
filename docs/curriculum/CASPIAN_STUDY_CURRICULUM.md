@@ -438,6 +438,24 @@ Phase 19F investigated constraint discovery from first principles (Dynamics != C
 
 ---
 
+## Phase 19F — Stage F: Compatibility-Gated Constraint Diagnosis & Mechanism Integration (M6)
+
+**Linked Codebase Files:** `models/constraint_inference.py, models/transfer_decision.py, experiments/phase19f_stage_f.py, tests/test_phase19f_stage_f.py, docs/CSP-P19F-E002.docx`
+
+Stage F investigated when two internal world representations are sufficiently compatible to permit comparative constraint diagnosis:
+
+1. Structural Identifiability Precondition (M6): Comparative constraint inference via Procrustes alignment (Q, c) is only well-defined when f_compat >= min_compat_frac (0.50). When f_compat < 0.50, M6 skips comparative inference and returns INSUFFICIENT_EVIDENCE explicitly (never collapsing to UNCHANGED), routing downstream transfer safely to REJECT/RECONSTRUCT.
+
+2. Boundary-Induced Compatibility Collapse (Smoke Discovery): Tightened boundaries clip 30-50% of transitions, inflating mean Mahalanobis residuals and falsely collapsing naive f_compat on C6/B1. Stage F introduced interior-median compatibility, while confirmatory forensics proved that an unnormalized MSE threshold (0.025) leaks 8/20 C7 and 6/20 C7b seeds—establishing that Phase 20 must use variance-normalized interior-median Mahalanobis compatibility (Q_epi + cov_trans) plus Procrustes alignment-error inflation on C2_repr_only.
+
+**Empirical Evidence:** Report CSP-P19F-E002 (locked confirmatory seeds 421–440, n=20): 4/6 MET — P19F-F-H3 MET (Stage B F1=0.9877, FPR=0.025, 40/40=100% zero-contact INSUFFICIENT_EVIDENCE), P19F-F-H4 MET (Stage C Brier=0.0829, ECE=0.1182, latency=16.55 steps), P19F-F-H5 MET (+23.17 vs scratch, 95% CI [+16.62, +30.33], Cohen's d=+1.465, Holm p=0.00040, 0/20=0.0% C7 negative transfer), P19F-F-H6 MET (2.77 ms diag, 1401 ms adapt, 7.95 ms/step infer, 0.0 det_diff, 0 AST violations). M6 outperformed M0, M2, M4, M5, and M6_m2 on integrated bnd_shift F1 (0.6981) and Macro-F1 (0.8109), cutting C7 FPs from 20/20 to 8/20, while P19F-F-H1 and H2 were NOT MET due to the unnormalized 0.025 MSE gate override (14 FPs on C7/C7b) and 40-step Procrustes jitter on C2_repr_only (11 FPs).
+
+### Viva / Defense Q&A
+- **Q: Why must INSUFFICIENT_EVIDENCE never be silently collapsed into UNCHANGED on non-isomorphic worlds?**
+  - **A:** Because UNCHANGED asserts positive evidence that target constraints equal source constraints, whereas non-isomorphic worlds lack a valid latent correspondence (Q, c), making comparative boundary testing mathematically unidentifiable. Preserving INSUFFICIENT_EVIDENCE explicitly maintains epistemic honesty and routes the agent to safe local reconstruction (0% negative transfer).
+
+---
+
 ## Forward Curriculum Expansion Roadmap (Phases 18–20)
 
 - **Phase 20 — Integrated System Validation & Research Consolidation** (`research/ontology, research/architecture, research/learning-mechanisms`): End-to-end integration benchmark incorporating interior-weighted Procrustes & balanced-covariance planning, full component ablations, literature synthesis, and final technical research paper.
