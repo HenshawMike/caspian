@@ -1,0 +1,78 @@
+{
+  "phase": "19H_stage3_seed_provenance_and_power",
+  "status": "PROTOCOL_LOCKED_NOT_EXECUTED",
+  "json_files_scanned": 337,
+  "total_overlaps": 0,
+  "all_blocks_clean": true,
+  "stage3_blocks": {
+    "S3_H1_H2_src": {
+      "range": "1101..1130",
+      "count": 30,
+      "overlap_with_historical_or_exploratory": [],
+      "overlap_with_other_stage3_blocks": [],
+      "clean": true
+    },
+    "S3_H1_H2_tgt": {
+      "range": "1131..1150",
+      "count": 20,
+      "overlap_with_historical_or_exploratory": [],
+      "overlap_with_other_stage3_blocks": [],
+      "clean": true
+    },
+    "S3_H3_H4_H5_H6_calib_fit": {
+      "range": "1201..1260",
+      "count": 60,
+      "overlap_with_historical_or_exploratory": [],
+      "overlap_with_other_stage3_blocks": [],
+      "clean": true
+    },
+    "S3_H3_H4_H5_H6_eval": {
+      "range": "501..530",
+      "count": 30,
+      "overlap_with_historical_or_exploratory": [],
+      "overlap_with_other_stage3_blocks": [],
+      "clean": true
+    },
+    "S3_H7_C7_non_isomorphic": {
+      "range": "1401..1550",
+      "count": 150,
+      "overlap_with_historical_or_exploratory": [],
+      "overlap_with_other_stage3_blocks": [],
+      "clean": true
+    },
+    "S3_H7_C7b_reconstruct": {
+      "range": "1601..1750",
+      "count": 150,
+      "overlap_with_historical_or_exploratory": [],
+      "overlap_with_other_stage3_blocks": [],
+      "clean": true
+    },
+    "S3_stress_reserve": {
+      "range": "1801..1950",
+      "count": 150,
+      "overlap_with_historical_or_exploratory": [],
+      "overlap_with_other_stage3_blocks": [],
+      "clean": true
+    }
+  },
+  "h7_safety_power_and_bounds": {
+    "per_arm_n": 150,
+    "combined_independent_n": 300,
+    "k0_of_150_clopper_pearson_95_upper": 0.0198,
+    "k1_of_150_clopper_pearson_95_upper": 0.0312,
+    "k0_of_300_clopper_pearson_95_upper": 0.0099,
+    "k1_of_300_clopper_pearson_95_upper": 0.0157,
+    "k1_of_300_wilson_95_upper": 0.0186,
+    "power_reject_k_le_1_of_300_if_true_fpr_002": 0.9834,
+    "power_reject_k_le_1_of_300_if_true_fpr_003": 0.9989,
+    "power_reject_k_le_1_of_150_if_true_fpr_005": 0.9959,
+    "prob_pass_k_le_1_of_300_if_true_fpr_0001": 0.9631
+  },
+  "multiplicity_and_paired_power": {
+    "holm_bonferroni_m": 6,
+    "min_alpha_one_sided": 0.00833,
+    "n30_paired_power_d08_at_holm_min": 0.9766,
+    "n30_paired_power_d10_at_holm_min": 0.999,
+    "n30_c1_c4_fp_120trials_power_008_vs_001": 0.9887
+  }
+}
