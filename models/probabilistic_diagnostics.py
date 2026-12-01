@@ -928,15 +928,19 @@ def compare_constraints_probabilistic(
 @dataclass
 class IterationTrace:
     iteration: int
-    obs_loglik: float
-    delta_loglik: float
+    obs_loglik: float                 # L_observed = sum_i log sum_j pi_j p(r_i | z_i=j) [float64]
+    delta_loglik: float               # L_MAP^{(t)} - L_MAP^{(t-1)} (primary monotone objective)
     delta_Q: float
     delta_c: float
     delta_resp: float
     sum_w_int: float
     n_eff_int: float
     f_compat: float
-    pi: Tuple[float, float, float]
+    pi: Tuple[float, float, float]    # Exact float64 simplex weights (zero internal rounding)
+    delta_obs_loglik: float = 0.0     # L_observed^{(t)} - L_observed^{(t-1)} [float64]
+    log_prior: float = 0.0            # sum_j (alpha_j - 1) log(pi_j) [float64]
+    map_loglik: float = 0.0           # L_MAP = L_observed + log_prior [float64]
+    delta_map_loglik: float = 0.0     # L_MAP^{(t)} - L_MAP^{(t-1)} [float64]
 
 
 @dataclass
@@ -955,6 +959,64 @@ class IterativeInferenceReport:
     singular_update: bool
     stop_reason: str
     trace: List[IterationTrace] = field(default_factory=list)
+    dirichlet_alpha: float = 1.02
+    map_monotone_ok: bool = True              # True iff every accepted step satisfied L_MAP^{t+1} >= L_MAP^t - 1e-10
+
+
+def validate_simplex_weights(pi: Tuple[float, float, float], require_strict_pos: bool = False) -> np.ndarray:
+    """Validate that mixture weights lie on the 3-simplex in float64 precision."""
+    arr = np.asarray(pi, dtype=float).reshape(-1)
+    if len(arr) != 3 or not np.all(np.isfinite(arr)):
+        raise NumericalValidityError(f"Mixture weights must be finite length-3 vector; got {arr}")
+    if require_strict_pos:
+        if np.any(arr <= 0.0):
+            raise NumericalValidityError(f"Dirichlet-MAP mixture weights must be strictly positive; got {arr}")
+    else:
+        if np.any(arr < 0.0):
+            raise NumericalValidityError(f"Mixture weights must be non-negative; got {arr}")
+    if abs(float(np.sum(arr)) - 1.0) > 1e-9:
+        raise NumericalValidityError(f"Mixture weights must sum to 1.0; got sum={float(np.sum(arr))}")
+    return arr
+
+
+def dirichlet_log_prior(pi: Tuple[float, float, float], dirichlet_alpha: float = 1.02) -> float:
+    """Symmetric Dirichlet log-prior (up to normalizing constant): sum_j (alpha - 1) log(pi_j).
+
+    Returns 0.0 identically when dirichlet_alpha == 1.0 (unregularized MLE).
+    """
+    alpha = float(dirichlet_alpha)
+    if alpha < 1.0:
+        raise ValueError(f"dirichlet_alpha must be >= 1.0 for concave MAP simplex barrier; got {alpha}")
+    if alpha == 1.0:
+        validate_simplex_weights(pi, require_strict_pos=False)
+        return 0.0
+    arr = validate_simplex_weights(pi, require_strict_pos=True)
+    return float((alpha - 1.0) * np.sum(np.log(arr)))
+
+
+def dirichlet_map_pi_update(
+    resp: np.ndarray,
+    dirichlet_alpha: float = 1.02,
+) -> Tuple[float, float, float]:
+    """Exact closed-form Dirichlet-MAP mixture-weight M-step in float64 precision:
+        pi_j^{(t+1)} = (sum_i r_{i,j} + alpha - 1) / (N + 3 * (alpha - 1)).
+
+    Zero independent clipping, zero decimal rounding. Validates positivity and simplex sum.
+    """
+    alpha = float(dirichlet_alpha)
+    if alpha < 1.0:
+        raise ValueError(f"dirichlet_alpha must be >= 1.0; got {alpha}")
+    R = np.asarray(resp, dtype=float)
+    N = R.shape[0]
+    pseudo = alpha - 1.0
+    num = np.sum(R, axis=0) + pseudo
+    den = float(N) + 3.0 * pseudo
+    pi_arr = num / den
+    # Remove 1-ULP float64 sum drift only (no clipping or rounding)
+    pi_arr = pi_arr / float(np.sum(pi_arr))
+    pi_t = (float(pi_arr[0]), float(pi_arr[1]), float(pi_arr[2]))
+    validate_simplex_weights(pi_t, require_strict_pos=(alpha > 1.0))
+    return pi_t
 
 
 def _log_mvn_pdf_cho(r: np.ndarray, vr: CovarianceValidationResult) -> float:
@@ -1010,7 +1072,8 @@ def compute_mixture_responsibilities(
     lo_emp = np.min(Vt, axis=0)
     hi_emp = np.max(Vt, axis=0)
 
-    log_pi = np.log(np.clip(np.asarray(pi, dtype=float), 1e-6, 1.0))
+    pi_arr = validate_simplex_weights(pi, require_strict_pos=False)
+    log_pi = np.where(pi_arr > 0.0, np.log(np.maximum(pi_arr, 1e-300)), -1e12)
     resp = np.zeros((N, 3), dtype=float)
     total_ll = 0.0
     any_invalid = False
@@ -1182,7 +1245,7 @@ def weighted_alignment_m_step(
             )
         else:
             ll_try = _weighted_interior_ll(src_dyn, Z_t, A_t, Z_next, Q_try, c_try, weights, max_cond=max_cond)
-        if ll_try >= ll0 - 1e-9:
+        if ll_try >= ll0 - 1e-12:
             best_Q, best_c = Q_try, c_try
             break
 
@@ -1207,17 +1270,31 @@ def run_iterative_probabilistic_inference(
     max_cond: float = 1e8,
     constraint_mode: str = "combined",
     fix_inner_align_cov: bool = True,
+    dirichlet_alpha: float = 1.02,
 ) -> IterativeInferenceReport:
-    """Formal 3-class latent-variable Generalized EM iterative inference engine (Stage C / C.1).
+    """Formal 3-class latent-variable Expectation-Conditional Maximization (ECM) engine (Stage C.2b).
 
-    Stage C.1 Task B (Inner-Loop Covariance Stability):
-    When `fix_inner_align_cov=True` (default), `Sigma_align_dyn` is initialized ONCE from the
-    source noise model at `(Q_init, c_init)` and held FIXED throughout the inner EM iterations,
-    guaranteeing a single well-defined fixed-covariance observed-data mixture log-likelihood:
-        L(theta, pi) = sum_i log sum_j pi_j p(r_i(theta) | z_i=j; Sigma_eff,i^fixed).
-    After inner-loop termination, the final joint Fisher alignment covariance is recomputed once
-    at `(Q_final, c_final)` using the converged interior weights for downstream inference.
+    Exact Objectives Tracked Independently in float64:
+      1. Observed-data mixture log-likelihood:
+             L_observed(theta, pi) = sum_i log sum_j pi_j p(r_i(theta) | z_i=j; Sigma_eff,i^fixed)
+      2. Symmetric Dirichlet-MAP objective (alpha >= 1.0; alpha=1.0 recovers unregularized MLE):
+             L_MAP(theta, pi)      = L_observed(theta, pi) + sum_j (alpha - 1) log(pi_j)
+
+    Exact ECM Monotonicity Proof (when fix_inner_align_cov=True):
+      - CM-step 1 (pi^{(t)} -> pi^{(t+1)} at fixed theta^{(t)}): Exact closed-form Dirichlet-MAP
+        update in full float64 precision (zero rounding, zero clipping) guarantees
+            L_MAP(theta^{(t)}, pi^{(t+1)}) >= L_MAP(theta^{(t)}, pi^{(t)}).
+      - CM-step 2 (theta^{(t)} -> theta^{(t+1)} at fixed pi^{(t+1)}): Damped joint Gauss-Newton
+        backtracking verified directly against L_observed(theta_try, pi^{(t+1)}; Sigma_eff^fixed)
+        (identical to L_MAP at fixed pi^{(t+1)}) guarantees
+            L_MAP(theta^{(t+1)}, pi^{(t+1)}) >= L_MAP(theta^{(t)}, pi^{(t+1)}) - 1e-12.
+      - Chaining CM-step 1 and CM-step 2 guarantees L_MAP^{(t+1)} >= L_MAP^{(t)} - 1e-11 on
+        every accepted complete iteration.
     """
+    alpha = float(dirichlet_alpha)
+    if alpha < 1.0:
+        raise ValueError(f"dirichlet_alpha must be >= 1.0; got {alpha}")
+
     Z_arr = np.asarray(Z_t, dtype=float)
     A_arr = np.asarray(A_t, dtype=int).reshape(-1)
     Zn_arr = np.asarray(Z_next, dtype=float)
@@ -1225,10 +1302,11 @@ def run_iterative_probabilistic_inference(
 
     Q_cur = np.asarray(Q_init, dtype=float).copy()
     c_cur = np.asarray(c_init, dtype=float).reshape(1, K).copy()
-    pi_cur = (0.70, 0.20, 0.10)
+    pi_cur: Tuple[float, float, float] = (0.70, 0.20, 0.10)
     prev_resp: Optional[np.ndarray] = None
-    prev_ll: Optional[float] = None
-    prev_dll: Optional[float] = None
+    prev_obs_ll: Optional[float] = None
+    prev_map_ll: Optional[float] = None
+    prev_dmap: Optional[float] = None
     prev_dr: Optional[float] = None
 
     trace: List[IterationTrace] = []
@@ -1237,10 +1315,10 @@ def run_iterative_probabilistic_inference(
     diverging = False
     degenerate_resp = False
     singular_upd = False
+    map_monotone_ok = True
     stop_reason = "max_iters_reached"
 
-    resp_cur = np.tile(np.array([0.70, 0.20, 0.10]), (N, 1))
-    compat_cur: Optional[ProbabilisticCompatibilityReport] = None
+    resp_cur = np.tile(np.array([0.70, 0.20, 0.10], dtype=float), (N, 1))
 
     # Initialize fixed inner-loop alignment covariance once at (Q_init, c_init) from source noise model
     dyn_0 = (
@@ -1278,46 +1356,79 @@ def run_iterative_probabilistic_inference(
             )
             C_eff = C_pred + (align_rep.sigma_align_dyn if propagate_uncertainty else 0.0)
 
-        # --- E-step ---
+        # --- E-step at (theta^{(t)}, pi^{(t)}) ---
         resp_new, obs_ll, deg, deg_rsn = compute_mixture_responsibilities(
             dyn_t, Z_arr, A_arr, Zn_arr, C_eff, pi=pi_cur, max_cond=max_cond
         )
+        log_p = dirichlet_log_prior(pi_cur, alpha)
+        map_ll = obs_ll + log_p
+
         sum_w = float(np.sum(resp_new[:, 0]))
         n_eff = float((sum_w ** 2) / max(float(np.sum(resp_new[:, 0] ** 2)), 1e-12))
         d_resp = float(np.max(np.sum(np.abs(resp_new - prev_resp), axis=1))) if prev_resp is not None else 1.0
-        d_ll = (obs_ll - prev_ll) if prev_ll is not None else 0.0
+        d_obs_ll = (obs_ll - prev_obs_ll) if prev_obs_ll is not None else 0.0
+        d_map_ll = (map_ll - prev_map_ll) if prev_map_ll is not None else 0.0
 
-        # Check degeneracy (e.g., C7_non_isomorphic where almost all transitions are mutated)
+        if prev_map_ll is not None and d_map_ll < -1e-10:
+            map_monotone_ok = False
+
+        # Check degeneracy on RAW responsibilities BEFORE any Dirichlet prior update
+        # (ensuring pseudocounts NEVER conceal genuine non-identifiability!)
         if deg:
             resp_cur = resp_new
             degenerate_resp = True
             stop_reason = deg_rsn
-            trace.append(IterationTrace(it, round(obs_ll, 4), round(d_ll, 4), 0.0, 0.0, round(d_resp, 5), round(sum_w, 3), round(n_eff, 3), 0.0, pi_cur))
+            trace.append(
+                IterationTrace(
+                    it, obs_ll, d_map_ll, 0.0, 0.0, d_resp, sum_w, n_eff, 0.0, pi_cur,
+                    delta_obs_loglik=d_obs_ll, log_prior=log_p, map_loglik=map_ll, delta_map_loglik=d_map_ll,
+                )
+            )
             break
 
-        # --- M-step ---
+        # --- ECM CM-step 1: Exact float64 Dirichlet-MAP mixture-weight update at fixed theta^{(t)} ---
+        pi_next = dirichlet_map_pi_update(resp_new, alpha)
+
+        # --- ECM CM-step 2: Weighted alignment update at FIXED pi^{(t+1)} ---
         Q_next, c_next = Q_cur.copy(), c_cur.copy()
         if repr_shift:
+            # Refresh E-step responsibilities and baseline L_observed at (theta^{(t)}, pi^{(t+1)})
+            # so CM-step 2 enforces exact L_MAP(theta^{(t+1)}, pi^{(t+1)}) >= L_MAP(theta^{(t)}, pi^{(t+1)})!
+            resp_mid, obs_ll_mid, deg_mid, deg_mid_rsn = compute_mixture_responsibilities(
+                dyn_t, Z_arr, A_arr, Zn_arr, C_eff, pi=pi_next, max_cond=max_cond
+            )
+            if deg_mid:
+                resp_cur = resp_mid
+                pi_cur = pi_next
+                degenerate_resp = True
+                stop_reason = deg_mid_rsn
+                trace.append(
+                    IterationTrace(
+                        it, obs_ll, d_map_ll, 0.0, 0.0, d_resp, sum_w, n_eff, 0.0, pi_next,
+                        delta_obs_loglik=d_obs_ll, log_prior=log_p, map_loglik=map_ll, delta_map_loglik=d_map_ll,
+                    )
+                )
+                break
             Q_next, c_next, sing, sing_rsn = weighted_alignment_m_step(
-                src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur, resp_new[:, 0], max_cond=max_cond,
+                src_dyn, Z_arr, A_arr, Zn_arr, Q_cur, c_cur, resp_mid[:, 0], max_cond=max_cond,
                 sigma_align_fixed=(sigma_align_fixed if fix_inner_align_cov else None),
-                pi_cur=pi_cur,
-                obs_ll_cur=(obs_ll if fix_inner_align_cov else None),
+                pi_cur=pi_next,
+                obs_ll_cur=(obs_ll_mid if fix_inner_align_cov else None),
             )
             if sing:
                 singular_upd = True
                 stop_reason = sing_rsn
                 resp_cur = resp_new
-                trace.append(IterationTrace(it, round(obs_ll, 4), round(d_ll, 4), 0.0, 0.0, round(d_resp, 5), round(sum_w, 3), round(n_eff, 3), 0.0, pi_cur))
+                trace.append(
+                    IterationTrace(
+                        it, obs_ll, d_map_ll, 0.0, 0.0, d_resp, sum_w, n_eff, 0.0, pi_cur,
+                        delta_obs_loglik=d_obs_ll, log_prior=log_p, map_loglik=map_ll, delta_map_loglik=d_map_ll,
+                    )
+                )
                 break
 
         d_Q = float(np.linalg.norm(Q_next - Q_cur, ord="fro"))
         d_c = float(np.linalg.norm(c_next - c_cur))
-
-        # Exact EM mixture prior update (bounded away from 0/1 to prevent empty-class collapse)
-        pi_emp = np.clip(np.mean(resp_new, axis=0), 0.02, 0.96)
-        pi_emp /= float(np.sum(pi_emp))
-        pi_next = (round(float(pi_emp[0]), 4), round(float(pi_emp[1]), 4), round(float(pi_emp[2]), 4))
 
         # Evaluate compatibility at updated parameters
         compat_cur = evaluate_probabilistic_compatibility(
@@ -1328,19 +1439,19 @@ def run_iterative_probabilistic_inference(
         )
         trace.append(
             IterationTrace(
-                it, round(obs_ll, 4), round(d_ll, 4), round(d_Q, 5), round(d_c, 5),
-                round(d_resp, 5), round(sum_w, 3), round(n_eff, 3), compat_cur.f_compat_prob, pi_next,
+                it, obs_ll, d_map_ll, d_Q, d_c, d_resp, sum_w, n_eff, compat_cur.f_compat_prob, pi_next,
+                delta_obs_loglik=d_obs_ll, log_prior=log_p, map_loglik=map_ll, delta_map_loglik=d_map_ll,
             )
         )
 
-        # Instability & Convergence Checks
-        if prev_ll is not None and d_ll < -1.0:
+        # Instability & Convergence Checks (monitored on MAP objective)
+        if prev_map_ll is not None and d_map_ll < -1.0:
             diverging = True
             stop_reason = "diverging_loglik"
             Q_cur, c_cur, resp_cur, pi_cur = Q_next, c_next, resp_new, pi_next
             break
-        if prev_dll is not None and prev_dr is not None:
-            if (d_ll * prev_dll < 0.0) and abs(d_ll) > 0.05 and d_resp >= 0.95 * prev_dr and d_resp > 0.02:
+        if prev_dmap is not None and prev_dr is not None:
+            if (d_map_ll * prev_dmap < 0.0) and abs(d_map_ll) > 0.05 and d_resp >= 0.95 * prev_dr and d_resp > 0.02:
                 oscillating = True
                 stop_reason = "oscillating_updates"
                 Q_cur, c_cur, resp_cur, pi_cur = Q_next, c_next, resp_new, pi_next
@@ -1348,11 +1459,12 @@ def run_iterative_probabilistic_inference(
 
         Q_cur, c_cur, resp_cur, pi_cur = Q_next, c_next, resp_new, pi_next
         prev_resp = resp_new.copy()
-        prev_dll = d_ll if prev_ll is not None else None
+        prev_dmap = d_map_ll if prev_map_ll is not None else None
         prev_dr = d_resp
-        prev_ll = obs_ll
+        prev_obs_ll = obs_ll
+        prev_map_ll = map_ll
 
-        if it >= 2 and d_Q < 1e-3 and d_c < 1e-3 and d_resp < 1e-2 and abs(d_ll) < 1e-2:
+        if it >= 2 and d_Q < 1e-3 and d_c < 1e-3 and d_resp < 1e-2 and abs(d_map_ll) < 1e-2:
             converged = True
             stop_reason = "converged"
             if convergence_stopping:
@@ -1397,4 +1509,6 @@ def run_iterative_probabilistic_inference(
         singular_update=singular_upd,
         stop_reason=stop_reason,
         trace=trace,
+        dirichlet_alpha=alpha,
+        map_monotone_ok=map_monotone_ok,
     )

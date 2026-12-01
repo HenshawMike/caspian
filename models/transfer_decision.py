@@ -66,6 +66,7 @@ class TransferDecisionEngine:
         prob_em_max_iters: int = 3,
         prob_em_conv_stop: bool = True,
         prob_constraint_mode: str = "combined",
+        prob_dirichlet_alpha: float = 1.02,
     ):
         self.n_cv_folds = int(n_cv_folds)
         self.w_dyn = float(w_dyn)
@@ -83,6 +84,7 @@ class TransferDecisionEngine:
         self.prob_em_max_iters = int(prob_em_max_iters)
         self.prob_em_conv_stop = bool(prob_em_conv_stop)
         self.prob_constraint_mode = str(prob_constraint_mode)
+        self.prob_dirichlet_alpha = float(prob_dirichlet_alpha)
 
     @staticmethod
     def _clone_wm(
@@ -278,6 +280,7 @@ class TransferDecisionEngine:
                     ridge_lambda=0.0,
                     constraint_mode=self.prob_constraint_mode,
                     fix_inner_align_cov=True,
+                    dirichlet_alpha=self.prob_dirichlet_alpha,
                 )
                 Q_diag, c_diag = em_rep.Q_final, em_rep.c_final
                 f_compat = float(em_rep.compat_report.f_compat_prob)

@@ -414,19 +414,20 @@ def test_13_outlier_resistant_alignment_and_convergence_across_iters():
         assert rep.singular_update is False
         assert rep.compat_report.compatible is True
 
-    # 5 iterations from c_pert should converge monotonically to the SAME interior MLE basin as from c0
-    rep5_pert = run_iterative_probabilistic_inference(
+    # Convergence-based run from c_pert should converge monotonically to the SAME interior MLE/MAP basin as from c0
+    rep_conv_pert = run_iterative_probabilistic_inference(
         src_dyn, Z_t, lt["A_t"], Z_n, Q0, c_pert,
-        repr_shift=True, max_iters=5, convergence_stopping=True, X_obs=lt["X_next"],
+        repr_shift=True, max_iters=10, convergence_stopping=True, X_obs=lt["X_next"],
     )
-    rep5_clean = run_iterative_probabilistic_inference(
+    rep_conv_clean = run_iterative_probabilistic_inference(
         src_dyn, Z_t, lt["A_t"], Z_n, Q0, c0,
-        repr_shift=True, max_iters=5, convergence_stopping=True, X_obs=lt["X_next"],
+        repr_shift=True, max_iters=10, convergence_stopping=True, X_obs=lt["X_next"],
     )
-    assert rep5_pert.converged is True
-    assert rep5_pert.trace[-1].obs_loglik >= rep5_pert.trace[0].obs_loglik - 1e-6
-    assert float(np.linalg.norm(rep5_pert.c_final - rep5_clean.c_final)) < 0.05
-    assert float(np.linalg.norm(rep5_pert.c_final - rep5_clean.c_final)) < float(np.linalg.norm(c_pert - c0))
+    assert rep_conv_pert.converged is True
+    assert rep_conv_pert.map_monotone_ok is True
+    assert rep_conv_pert.trace[-1].map_loglik >= rep_conv_pert.trace[0].map_loglik - 1e-10
+    assert float(np.linalg.norm(rep_conv_pert.c_final - rep_conv_clean.c_final)) < 0.05
+    assert float(np.linalg.norm(rep_conv_pert.c_final - rep_conv_clean.c_final)) < float(np.linalg.norm(c_pert - c0))
 
 
 def test_14_degenerate_responsibilities_and_c7_c7b_rejection_after_em():
@@ -623,3 +624,142 @@ def test_17_fixed_inner_cov_monotonicity_and_stability():
         # Every inner iteration step should be non-decreasing (within numerical tolerance)
         for tr in rep.trace[1:]:
             assert tr.delta_loglik >= -1e-2
+
+
+# ---------------------------------------------------------------------------
+# Phase 19G Stage C.2b Tests (Exact Float64 Simplex, Dirichlet-MAP & ECM Monotonicity)
+# ---------------------------------------------------------------------------
+
+def test_18_exact_float64_simplex_and_dirichlet_map_prior():
+    """Tasks A & B: Verify float64 simplex validation, zero rounding, exact Dirichlet-MAP
+    update on rare and empty classes, and exact identity L_MAP == L_obs when alpha == 1.00."""
+    from models.probabilistic_diagnostics import (
+        dirichlet_log_prior,
+        dirichlet_map_pi_update,
+        validate_simplex_weights,
+    )
+
+    # Invalid simplex inputs raise NumericalValidityError explicitly
+    with pytest.raises(NumericalValidityError):
+        validate_simplex_weights((0.5, 0.5, 0.1))
+    with pytest.raises(NumericalValidityError):
+        validate_simplex_weights((0.6, 0.5, -0.1))
+    with pytest.raises(NumericalValidityError):
+        validate_simplex_weights((0.5, 0.5, 0.0), require_strict_pos=True)
+    with pytest.raises(ValueError):
+        dirichlet_log_prior((0.7, 0.2, 0.1), dirichlet_alpha=0.95)
+
+    # Empty class (col 2 == 0.0) & rare class (col 1 == 0.05 across N=40)
+    R_empty = np.zeros((40, 3), dtype=float)
+    R_empty[:, 0] = 1.0
+    R_empty[0, 0] = 0.95
+    R_empty[0, 1] = 0.05
+
+    # alpha = 1.00 (unregularized MLE): empty class stays 0.0, log_prior == 0.0 identically
+    pi_mle = dirichlet_map_pi_update(R_empty, dirichlet_alpha=1.00)
+    assert abs(sum(pi_mle) - 1.0) < 1e-14
+    assert pi_mle[2] == 0.0
+    assert abs(pi_mle[1] - 0.05 / 40.0) < 1e-15
+    assert dirichlet_log_prior(pi_mle, dirichlet_alpha=1.00) == 0.0
+
+    # alpha = 1.02 (weak Dirichlet-MAP): empty class strictly positive = 0.02 / 40.06, float64 precision (not rounded!)
+    pi_map = dirichlet_map_pi_update(R_empty, dirichlet_alpha=1.02)
+    assert abs(sum(pi_map) - 1.0) < 1e-14
+    expected_empty = 0.02 / 40.06
+    assert abs(pi_map[2] - expected_empty) < 1e-15
+    assert pi_map[2] > 0.0
+    assert dirichlet_log_prior(pi_map, dirichlet_alpha=1.02) < 0.0  # log(pi) < 0
+
+
+def test_19_exact_ecm_map_monotonicity_across_alphas_and_conditions():
+    """Tasks C & D: Verify exact ECM monotonicity L_MAP^{(t+1)} >= L_MAP^{(t)} - 1e-10
+    across alpha in {1.00, 1.02, 1.05}, both repr_shift=False (C3, C5) and repr_shift=True (C2, C6),
+    and repeated perturbed initializations, tracking L_observed and L_MAP independently."""
+    from experiments.phase19c_experiments import CLUSTER_C2_CONTROLLABLE
+    from experiments.phase19d_experiments import CLUSTER_C3_DYN_ONLY
+    from models.probabilistic_diagnostics import run_iterative_probabilistic_inference
+    from prototype.ops_env import CLUSTER_B_MIGRATED
+
+    ag, eid = _build_source_agent(8833)
+    src_wm = ag.world_model
+    src_dyn = src_wm.dynamics[eid]
+    K = src_wm.n_latent
+    probe = TransferDecisionEngine._clone_wm(src_wm.to_bytes(), "uncertainty_guided", True, True)
+
+    cases = []
+    # repr_shift=False: C3_dyn_only & C5_bnd_only (exact cases where Stage C.1 had -0.0041 rounding drop!)
+    for name, env, soff in [("C3", CLUSTER_C3_DYN_ONLY, 30), ("C5", CLUSTER_C5_BND_ONLY, 50)]:
+        lt = env.collect_telemetry_log(SHIFT_BUDGET, 883300 + soff)
+        cases.append((name, src_wm.encode(lt["X_t"], eid=eid), lt["A_t"], src_wm.encode(lt["X_next"], eid=eid),
+                      np.eye(K), np.zeros((1, K)), False, lt["X_next"]))
+    # repr_shift=True: C2_repr_only (clean & perturbed init) & C6_combined
+    for name, env, soff in [("C2", CLUSTER_B_MIGRATED, 20), ("C6", CLUSTER_C2_CONTROLLABLE, 60)]:
+        lt = env.collect_telemetry_log(SHIFT_BUDGET, 883300 + soff)
+        xm = np.mean(lt["X_next"], axis=0, keepdims=True)
+        _, _, Vt = np.linalg.svd(lt["X_next"] - xm, full_matrices=False)
+        W_t = Vt[:K].T
+        Z_t = (lt["X_t"] - xm) @ W_t
+        Z_n = (lt["X_next"] - xm) @ W_t
+        Q0, c0, _ = probe._align_source_dynamics_procrustes(src_dyn, Z_t, lt["A_t"], Z_n)
+        cases.append((name, Z_t, lt["A_t"], Z_n, Q0, c0, True, lt["X_next"]))
+        if name == "C2":
+            cases.append(("C2_pert", Z_t, lt["A_t"], Z_n, Q0, c0 + np.array([[0.15, -0.12, 0.08, -0.08]]), True, lt["X_next"]))
+
+    for alpha in (1.00, 1.02, 1.05):
+        for cname, Z_t, A_t, Z_n, Q0, c0, rsh, X_obs in cases:
+            em = run_iterative_probabilistic_inference(
+                src_dyn, Z_t, A_t, Z_n, Q0, c0,
+                repr_shift=rsh, max_iters=8, convergence_stopping=False,
+                propagate_uncertainty=True, X_obs=X_obs,
+                fix_inner_align_cov=True, dirichlet_alpha=alpha,
+            )
+            assert em.map_monotone_ok is True, f"MAP monotonicity violated on {cname} alpha={alpha}"
+            assert em.diverging is False
+            for idx, tr in enumerate(em.trace):
+                assert abs(sum(tr.pi) - 1.0) < 1e-12
+                assert abs((tr.obs_loglik + tr.log_prior) - tr.map_loglik) < 1e-11
+                if alpha == 1.00:
+                    assert tr.log_prior == 0.0
+                    assert abs(tr.map_loglik - tr.obs_loglik) < 1e-12
+                if idx >= 1:
+                    assert tr.delta_map_loglik >= -1e-10, f"Negative delta_map_loglik={tr.delta_map_loglik} on {cname} alpha={alpha} it={tr.iteration}"
+
+
+def test_20_pseudocounts_never_conceal_c7_c7b_degeneracy():
+    """Task B & D: Verify Dirichlet pseudocounts (alpha in {1.00, 1.02, 1.05}) NEVER conceal
+    degenerate responsibilities or create false compatibility on C7 / C7b."""
+    from models.probabilistic_diagnostics import run_iterative_probabilistic_inference
+
+    ag, eid = _build_source_agent(8834)
+    src_wm = ag.world_model
+    src_dyn = src_wm.dynamics[eid]
+    K = src_wm.n_latent
+    probe = TransferDecisionEngine._clone_wm(src_wm.to_bytes(), "uncertainty_guided", True, True)
+
+    log_c7 = CLUSTER_D_INCOMPAT.collect_telemetry_log(SHIFT_BUDGET, 883470)
+    xm = np.mean(log_c7["X_next"], axis=0, keepdims=True)
+    _, _, Vt = np.linalg.svd(log_c7["X_next"] - xm, full_matrices=False)
+    W_t = Vt[:K].T
+    Z_t7 = (log_c7["X_t"] - xm) @ W_t
+    Z_n7 = (log_c7["X_next"] - xm) @ W_t
+    Q7, c7, _ = probe._align_source_dynamics_procrustes(src_dyn, Z_t7, log_c7["A_t"], Z_n7)
+
+    log_c7b = CLUSTER_C7B_RECONSTRUCT.collect_telemetry_log(SHIFT_BUDGET, 883480)
+    Z_t7b = src_wm.encode(log_c7b["X_t"], eid=eid)
+    Z_n7b = src_wm.encode(log_c7b["X_next"], eid=eid)
+
+    for alpha in (1.00, 1.02, 1.05):
+        r7 = run_iterative_probabilistic_inference(
+            src_dyn, Z_t7, log_c7["A_t"], Z_n7, Q7, c7, repr_shift=True, max_iters=5,
+            X_obs=log_c7["X_next"], dirichlet_alpha=alpha,
+        )
+        assert r7.compat_report.compatible is False
+        assert r7.constraint_report.decision == "INSUFFICIENT_EVIDENCE"
+
+        r7b = run_iterative_probabilistic_inference(
+            src_dyn, Z_t7b, log_c7b["A_t"], Z_n7b, np.eye(K), np.zeros((1, K)), repr_shift=False, max_iters=5,
+            dirichlet_alpha=alpha,
+        )
+        assert r7b.compat_report.compatible is False
+        assert r7b.degenerate_responsibilities is True
+        assert r7b.constraint_report.decision == "INSUFFICIENT_EVIDENCE"

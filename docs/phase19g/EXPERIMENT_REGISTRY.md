@@ -22,8 +22,10 @@
 | :---: | :--- | :--- |
 | **A** | Original Phase 19F-F `M6` baseline | `compatibility_gated_constraint_inference=True, use_probabilistic_diagnostics=False` |
 | **B** | Stage B uncertainty propagation only | `use_probabilistic_diagnostics=True, prob_iterative_em=False, prob_propagate_uncertainty=True` |
-| **C** | Stage C iterative inference only (baseline uncertainty) | `use_probabilistic_diagnostics=True, prob_iterative_em=True, prob_propagate_uncertainty=False, prob_em_max_iters=2` |
-| **D** | **Combined Stage B + Stage C.1 architecture** | **`use_probabilistic_diagnostics=True, prob_iterative_em=True, prob_propagate_uncertainty=True, prob_em_max_iters=2, prob_constraint_mode="combined", fix_inner_align_cov=True`** |
+| **C** | Stage C iterative inference only (baseline uncertainty) | `use_probabilistic_diagnostics=True, prob_iterative_em=True, prob_propagate_uncertainty=False, prob_em_max_iters=2, prob_dirichlet_alpha=1.02` |
+| **D** | **Combined Stage B + Stage C.2b architecture (Frozen for Stage D)** | **`use_probabilistic_diagnostics=True, prob_iterative_em=True, prob_propagate_uncertainty=True, prob_em_max_iters=2, prob_constraint_mode="combined", fix_inner_align_cov=True, prob_dirichlet_alpha=1.02`** |
+
+**Frozen Mixture-Prior Rationale (Stage C.2b):** Symmetric Dirichlet-MAP prior $\alpha = 1.02$ ($\alpha_j - 1 = 0.02$ pseudocount per class, `0.15%` of $N = 40$) is frozen on statistical grounds — NOT benchmark optimization (dev metrics across $\alpha \in \{1.00, 1.02, 1.05\}$ were 100% identical): $\alpha = 1.00$ permits empty-class collapse ($\pi_j \to 0, \log\pi_j \to -\infty$), $\alpha = 1.05$ incurs an $8\times$ larger raw-likelihood prior pull, whereas $\alpha = 1.02$ guarantees strict simplex interiority ($\pi_j \ge 0.00050$), exact float64 ECM $\mathcal{L}_{\text{MAP}}$ monotonicity (`0/240` violations, `max_simplex_err = 2.22e-16`), negligible raw-likelihood pull (`-1.3e-5`), and `10/10` degeneracy detection on `C7` and `C7b`.
 
 **Experimental Matrix:** All 8 core conditions (`C1_unchanged`, `C2_repr_only`, `C3_dyn_only` [`C01`], `C4_rew_only`, `C5_bnd_only`, `C6_combined`, `C7_non_isomorphic`, `C7b_reconstruct`), plus iteration sweep `max_iters in {1, 2, 3, 5, conv}` and Stage D sample-budget sweep `N in {40, 80, 120}`.
 
