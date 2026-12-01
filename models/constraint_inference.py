@@ -56,6 +56,7 @@ class ConstraintDiagnosisReport:
     inferred_u: np.ndarray            # (K,) inferred upper bounds in source U_box frame
     action_interior_ok: List[bool]    # Which actions passed interior dynamics consistency filter
     per_face: List[FaceConstraintEstimate]
+    reason: str = ""                  # boundary_constraint_changed | sufficient_evidence_unchanged | insufficient_boundary_contact | incompatible_representation
 
 
 class ConstraintInferenceModule:
@@ -71,7 +72,10 @@ class ConstraintInferenceModule:
         min_faces_probed: int = 2,
         min_distinct_actions: int = 2,
         interior_sq_thresh: float = 0.04,
+        mechanism: str = "m5",
     ):
+        if mechanism not in ("m2", "m4", "m5"):
+            raise ValueError(f"Unsupported constraint mechanism: {mechanism!r}")
         self.z_m2_thresh = float(z_m2_thresh)
         self.c_m4_corrob_thresh = float(c_m4_corrob_thresh)
         self.z_m2_strong_thresh = float(z_m2_strong_thresh)
@@ -80,6 +84,7 @@ class ConstraintInferenceModule:
         self.min_faces_probed = int(min_faces_probed)
         self.min_distinct_actions = int(min_distinct_actions)
         self.interior_sq_thresh = float(interior_sq_thresh)
+        self.mechanism = str(mechanism)
 
     def align_to_source_box_frame(
         self,
@@ -248,22 +253,28 @@ class ConstraintInferenceModule:
             max_z_m2 = max(max_z_m2, z_m2)
             max_c_m4 = max(max_c_m4, c_m4)
 
-            # Justified Asymmetric Corroboration Fusion Rule (accounts for M2-M4 dependence):
-            # Requires M2 significance AND M4 directional truncation corroboration (suppressing C01_dyn_only FPs),
-            # or overwhelming M2 residual with minimum directional consistency (preserving C11_both_repr recall).
-            corroborated = (z_m2 >= self.z_m2_thresh and c_m4 >= self.c_m4_corrob_thresh) or (
-                z_m2 >= self.z_m2_strong_thresh and c_m4 >= self.c_m4_min_dir_thresh
-            )
-
-            # Calibrated probability with disagreement shrinkage
+            # Calibrated probability with mechanism selection & disagreement shrinkage
             p_m2 = _sigmoid(0.85 * (z_m2 - self.z_m2_thresh))
             p_m4 = _sigmoid(1.50 * (c_m4 - self.c_m4_corrob_thresh))
-            if (p_m2 >= 0.5) == (p_m4 >= 0.5):
-                # Concordant evidence: conservative geometric-mean style fusion (avoids double-counting)
-                p_face = float(0.60 * p_m2 + 0.40 * p_m4)
+            if self.mechanism == "m2":
+                corroborated = bool(z_m2 >= self.z_m2_thresh)
+                p_face = float(p_m2)
+            elif self.mechanism == "m4":
+                corroborated = bool(c_m4 >= self.c_m4_corrob_thresh)
+                p_face = float(p_m4)
             else:
-                # Discordant evidence (M2 vs M4 disagree): shrink toward 0.50
-                p_face = float(0.50 + 0.45 * (0.55 * p_m2 + 0.45 * p_m4 - 0.50))
+                # Justified Asymmetric Corroboration Fusion Rule (accounts for M2-M4 dependence):
+                # Requires M2 significance AND M4 directional truncation corroboration (suppressing C01_dyn_only FPs),
+                # or overwhelming M2 residual with minimum directional consistency (preserving C11_both_repr recall).
+                corroborated = (z_m2 >= self.z_m2_thresh and c_m4 >= self.c_m4_corrob_thresh) or (
+                    z_m2 >= self.z_m2_strong_thresh and c_m4 >= self.c_m4_min_dir_thresh
+                )
+                if (p_m2 >= 0.5) == (p_m4 >= 0.5):
+                    # Concordant evidence: conservative weighted fusion (avoids double-counting)
+                    p_face = float(0.60 * p_m2 + 0.40 * p_m4)
+                else:
+                    # Discordant evidence (M2 vs M4 disagree): shrink toward 0.50
+                    p_face = float(0.50 + 0.45 * (0.55 * p_m2 + 0.45 * p_m4 - 0.50))
 
             if n_probes_k < 2 and not corroborated:
                 f_status = "INSUFFICIENT_EVIDENCE"
@@ -305,14 +316,17 @@ class ConstraintInferenceModule:
             decision = "CHANGED"
             prob_changed = float(np.clip(best_face_prob, 0.51, 0.99))
             confidence = prob_changed
+            reason = "boundary_constraint_changed"
         elif not sufficient_evidence:
             decision = "INSUFFICIENT_EVIDENCE"
             prob_changed = 0.50
             confidence = 0.50
+            reason = "insufficient_boundary_contact"
         else:
             decision = "UNCHANGED"
             prob_changed = float(np.clip(best_face_prob, 0.01, 0.49))
             confidence = 1.0 - prob_changed
+            reason = "sufficient_evidence_unchanged"
 
         return ConstraintDiagnosisReport(
             decision=decision,
@@ -327,6 +341,70 @@ class ConstraintInferenceModule:
             inferred_u=inferred_u,
             action_interior_ok=list(action_interior_ok),
             per_face=per_face,
+            reason=reason,
+        )
+
+    @staticmethod
+    def compute_interior_compatibility(
+        src_wm: CaspianWorldModel,
+        eid_src: int,
+        Z_t_in_src: np.ndarray,
+        A_t: np.ndarray,
+        Z_n_in_src: np.ndarray,
+        median_mse_thresh: float = 0.025,
+    ) -> float:
+        """Compute boundary-robust interior dynamics compatibility fraction in [0, 1].
+
+        First-principles rationale (Dynamics != Constraints):
+        A naive mean-residual compatibility check over all transitions is corrupted when a
+        tightened boundary clips 30-50% of transitions (false non-isomorphism on C6/B1).
+        Evaluating the MEDIAN (50th-percentile) per-action transition MSE in source latent
+        coordinates excludes wall-clipped tails while remaining high whenever interior
+        dynamics are genuinely non-isomorphic (C7, C7b).
+        """
+        src_dyn = src_wm.dynamics[eid_src]
+        A = src_wm.n_actions
+        Psi = np.hstack([np.ones((len(Z_t_in_src), 1), dtype=float), Z_t_in_src])
+        ok = 0
+        for a in range(1, A):
+            ia = np.where(A_t == a)[0]
+            if len(ia) < 3:
+                ok += 1
+                continue
+            res = Z_n_in_src[ia] - (Z_t_in_src[ia] + Psi[ia] @ src_dyn.theta_trans[a])
+            if float(np.median(np.mean(res ** 2, axis=1))) <= float(median_mse_thresh):
+                ok += 1
+        return float(ok / max(A - 1, 1))
+
+    def diagnose_from_aligned_latents(
+        self,
+        src_wm: CaspianWorldModel,
+        eid_src: int,
+        Z_t_in_src: np.ndarray,
+        A_t: np.ndarray,
+        Z_n_in_src: np.ndarray,
+    ) -> ConstraintDiagnosisReport:
+        """Run constraint inference directly on already-aligned source-frame latents (zero redundant SVD)."""
+        src_dyn = src_wm.dynamics[eid_src]
+        A = src_wm.n_actions
+        Psi = np.hstack([np.ones((len(Z_t_in_src), 1), dtype=float), Z_t_in_src])
+        Z_unc = np.zeros_like(Z_n_in_src)
+        action_interior_ok: List[bool] = [True] * A
+        for a in range(A):
+            ia = np.where(A_t == a)[0]
+            if len(ia) == 0:
+                continue
+            pred_a = Z_t_in_src[ia] + Psi[ia] @ src_dyn.theta_trans[a]
+            Z_unc[ia] = pred_a
+            if a > 0 and len(ia) >= 3:
+                sq_err = np.mean((pred_a - Z_n_in_src[ia]) ** 2, axis=1)
+                if float(np.percentile(sq_err, 25)) > self.interior_sq_thresh:
+                    action_interior_ok[a] = False
+        V_t = Z_t_in_src @ src_dyn.U_box
+        V_tgt = Z_n_in_src @ src_dyn.U_box
+        V_unc = Z_unc @ src_dyn.U_box
+        return self.diagnose_from_box_frame(
+            V_t, V_tgt, V_unc, A_t, src_dyn.z_min.copy(), src_dyn.z_max.copy(), action_interior_ok
         )
 
     def diagnose(
@@ -336,8 +414,39 @@ class ConstraintInferenceModule:
         X_t: np.ndarray,
         A_t: np.ndarray,
         X_next: np.ndarray,
+        f_compat: Optional[float] = None,
+        min_compat_frac: float = 0.50,
+        aligned_src_latents: Optional[Tuple[np.ndarray, np.ndarray]] = None,
     ) -> ConstraintDiagnosisReport:
-        """End-to-end neutral constraint inference and comparative boundary-shift diagnosis."""
+        """End-to-end neutral constraint inference and comparative boundary-shift diagnosis.
+
+        Phase 19F Stage F1 Compatibility Precondition:
+        When `f_compat` is provided and `f_compat < min_compat_frac`, comparative constraint
+        inference is mathematically unidentifiable (source and target dynamics are non-isomorphic).
+        Do NOT execute comparative alignment or silently collapse to UNCHANGED; return
+        INSUFFICIENT_EVIDENCE explicitly with reason='incompatible_representation'.
+        """
+        if f_compat is not None and float(f_compat) < float(min_compat_frac):
+            src_dyn = src_wm.dynamics[eid_src]
+            return ConstraintDiagnosisReport(
+                decision="INSUFFICIENT_EVIDENCE",
+                prob_changed=0.50,
+                confidence=0.50,
+                n_total_probes=0,
+                n_faces_probed=0,
+                n_distinct_probing_actions=0,
+                max_z_m2=0.0,
+                max_c_m4=0.0,
+                inferred_l=src_dyn.z_min.copy(),
+                inferred_u=src_dyn.z_max.copy(),
+                action_interior_ok=[False] * src_wm.n_actions,
+                per_face=[],
+                reason="incompatible_representation",
+            )
+        if aligned_src_latents is not None:
+            return self.diagnose_from_aligned_latents(
+                src_wm, eid_src, aligned_src_latents[0], A_t, aligned_src_latents[1]
+            )
         V_t, V_tgt, V_unc, l_src, u_src, act_ok = self.align_to_source_box_frame(
             src_wm, eid_src, X_t, A_t, X_next
         )
