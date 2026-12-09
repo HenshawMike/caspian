@@ -1,0 +1,92 @@
+{
+  "verification_id": "CSP-P19H-STAGE1-1-VERIFICATION-001",
+  "verification_date": "2026-12-01",
+  "final_decision": "PASS",
+  "ready_for_human_stage2_authorization": true,
+  "stage_2_executed": false,
+  "preservation_verified": {
+    "active_branch": "feature/phase-19h-uncertainty-adequacy",
+    "head_commit": "2fc42b487e3efeed19b1b43b0ce2d3ce7e9005ee",
+    "phase_19g_branch_commit": "2fc42b487e3efeed19b1b43b0ce2d3ce7e9005ee",
+    "frozen_model_base": "dcc4d68c68e83c977cb8e8c8bb19084e1ae772a6",
+    "stage_d_raw_json_sha256": "091e14b998bf1296e8adf709991af1928303744594f772578e1bccbb5340dfa4",
+    "tracked_file_diff_lines": 0
+  },
+  "seed_provenance_report": {
+    "historical_json_logs_scanned": 40,
+    "unique_historical_seeds_found": 321,
+    "retired_colliding_range": "551-625 (collided with seed 555 in Phase 7-8 logs)",
+    "spent_phase19g_seeds_excluded": "451-470",
+    "all_zero_historical_overlaps": true,
+    "all_zero_mutual_overlaps": true,
+    "allocations": [
+      {"split": "synth_unit", "range": "7101-7150", "count": 50, "role": "stage2_unit_synth_dev", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "exp_src", "range": "7201-7220", "count": 20, "role": "stage2_exploratory_sources", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "exp_tgt", "range": "7301-7310", "count": 10, "role": "stage2_exploratory_targets", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "calib_fit", "range": "7401-7430", "count": 30, "role": "stage2_dedicated_calibration_and_conformal_fit", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "conf_primary", "range": "501-530", "count": 30, "role": "stage3_confirmatory_primary", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "conf_synth_h3", "range": "1101-1150", "count": 50, "role": "stage3_confirmatory_synthetic_h3", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "conf_nested_src", "range": "1201-1230", "count": 30, "role": "stage3_confirmatory_nested_sources_h1_h2", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "conf_nested_tgt", "range": "1251-1260", "count": 10, "role": "stage3_confirmatory_nested_targets_h1_h2", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "conf_h2_c7", "range": "1401-1550", "count": 150, "role": "stage3_confirmatory_h7_c7_independent", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "conf_h2_c7b", "range": "1601-1750", "count": 150, "role": "stage3_confirmatory_h7_c7b_independent", "historical_overlaps": 0, "mutual_overlaps": 0},
+      {"split": "conf_h2_u3", "range": "1801-1950", "count": 150, "role": "stage3_confirmatory_h7_u3_independent", "historical_overlaps": 0, "mutual_overlaps": 0}
+    ]
+  },
+  "numerical_verifications": {
+    "h7_n150_bonferroni3_k1": {
+      "n": 150,
+      "k_max": 1,
+      "alpha_family": 0.05,
+      "alpha_each": 0.0166666667,
+      "wilson_upper": 0.04877,
+      "clopper_pearson_upper": 0.04477,
+      "power_p005": 0.827,
+      "power_p010_nominal_k2": 0.809
+    },
+    "h2_cluster_power_S30": {
+      "S": 30,
+      "prob_in_080_125_rho_00": 0.999,
+      "prob_in_080_125_rho_03": 0.986,
+      "prob_in_080_125_rho_05": 0.968,
+      "prob_in_080_125_rho_10": 0.910
+    },
+    "soft_ecm_sandwich_and_cholesky_woodbury_M20000": {
+      "cov_trans_zero_tr_sand": 0.00122,
+      "cov_trans_zero_tr_mc": 0.00123,
+      "cov_trans_zero_max_rel_err": 0.0061,
+      "cov_trans_zero_woodbury_finite": true,
+      "cov_trans_pos_tr_sand": 0.12649,
+      "cov_trans_pos_tr_mc": 0.12604,
+      "cov_trans_pos_max_rel_err": 0.0039
+    },
+    "h8_mc_relative_se_M2000": 0.03162
+  },
+  "finding_resolutions": [
+    {"id": "E-2/H7-math", "original_class": "MATHEMATICAL_ERROR", "status": "RESOLVED", "evidence": "n=150 independent splits with k<=1/150 gives Bonferroni-3 Wilson=0.04877 < 0.05, CP=0.04477 < 0.05."},
+    {"id": "E-3/H7-power-indep", "original_class": "METHODOLOGICAL_ERROR", "status": "RESOLVED", "evidence": "3 disjoint n=150 splits (1401-1550, 1601-1750, 1801-1950); 82.7% power at p=0.005 (Bonf-3), 80.9% nominal at p=0.01 (k<=2)."},
+    {"id": "Seed-555", "original_class": "METHODOLOGICAL_ERROR", "status": "RESOLVED", "evidence": "Retired 551-625; full 40-log repo scan verified 0 overlaps across all 11 splits."},
+    {"id": "H3-leakage", "original_class": "METHODOLOGICAL_ERROR", "status": "RESOLVED", "evidence": "Dedicated conf_synth_h3 (1101-1150) separated from synth_unit (7101-7150); explicit firewall diagram."},
+    {"id": "H2-cluster-power", "original_class": "REQUIRES_CLARIFICATION", "status": "RESOLVED", "evidence": "S increased 15 -> 30 (1201-1230), lifting worst-case rho=1.0 chi2 power from 76.9% to 91.0%."},
+    {"id": "A-4/ECM-weights", "original_class": "METHODOLOGICAL_ERROR", "status": "RESOLVED", "evidence": "Re-derived exact soft-weight ECM sandwich without w_i^2=w_i; verified M=20000 MC rel_err=0.0039; locked consistent r_{i,0} weights + iter_2 vs conv_10."},
+    {"id": "A-3/A-5/Jacobian-Woodbury", "original_class": "REQUIRES_CLARIFICATION", "status": "RESOLVED", "evidence": "Locked G_i = Q_epi^T (I_K kron psi_i) and Cholesky Woodbury (finite=True at cov_trans=0)."},
+    {"id": "B-2/B-3/B-4/Geo-Scope", "original_class": "REQUIRES_CLARIFICATION", "status": "RESOLVED", "evidence": "Derived oracle-free Lie-algebra Gauss-Newton Hessian sigma_geo; documented O(sqrt(K)) scaling, noiseless-sensor scope, and hypercube limits."},
+    {"id": "C-2/C-3/H5-Calib", "original_class": "METHODOLOGICAL_ERROR", "status": "RESOLVED", "evidence": "Added Log Loss (<=0.35), min coverage (>=0.65), dedicated calib_fit (7401-7430), prior-odds-separated Platt/Beta, Mondrian split-conformal, dropped 2D isotonic."},
+    {"id": "D-2/D-3/D-4/H6-Utility", "original_class": "METHODOLOGICAL_ERROR", "status": "RESOLVED", "evidence": "Added 5-way diagnostic schema, per-condition non-regression (<=3.0 pt drop), CVaR_0.20 tail guard, and C5 restart-isolation ablation."},
+    {"id": "H4-C4-ExpSpec", "original_class": "REQUIRES_CLARIFICATION", "status": "RESOLVED", "evidence": "Added C4_rew_only <= 0.10 and formal C_exp_205 / C2_exp_205 definitions."},
+    {"id": "H8-MC-N120", "original_class": "REQUIRES_CLARIFICATION", "status": "RESOLVED", "evidence": "Locked M=2000 MC replicates (rel SE 3.16%) and Step 1 N=120."},
+    {"id": "Multiplicity", "original_class": "METHODOLOGICAL_ERROR", "status": "RESOLVED", "evidence": "Primary (H1,H2,H4,H5,H7) vs Secondary (H3,H6,H8) hierarchy with Holm-Bonferroni & Bonferroni-3 FWER control at alpha=0.05."}
+  ],
+  "summary_counts": {
+    "RESOLVED": 13,
+    "PARTIALLY_RESOLVED": 0,
+    "UNRESOLVED": 0
+  },
+  "deliverables": [
+    "docs/phase19h/PHASE_19H_STAGE1_1_CORRECTIONS.md",
+    "docs/phase19h/PHASE_19H_REVISED_MATHEMATICAL_ANALYSIS.md",
+    "docs/phase19h/PHASE_19H_REVISED_EXPERIMENT_REGISTRY.md",
+    "docs/phase19h/PHASE_19H_SEED_PROVENANCE_AUDIT.md",
+    "logs/phase19h/PHASE_19H_STAGE1_1_VERIFICATION.json"
+  ]
+}

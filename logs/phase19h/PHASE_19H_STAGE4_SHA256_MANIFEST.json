@@ -1,0 +1,99 @@
+{
+  "phase": "19H Stage 4 Final Confirmatory Validation",
+  "generated_utc": "2026-12-03T23:38:14.963299+00:00",
+  "branch": "feature/phase-19h-stage4-confirmatory",
+  "overall_verdict": "FAIL_DO_NOT_PROMOTE",
+  "primary_met": "3/5",
+  "hard_safety_gate_met": true,
+  "confirmatory_seeds_consumed": 880,
+  "artifacts": {
+    "logs/phase19g/p19g_stage_d_confirmatory_results.json": {
+      "sha256": "091e14b998bf1296e8adf709991af1928303744594f772578e1bccbb5340dfa4",
+      "bytes": 1137738
+    },
+    "logs/phase19h/p19h_stage3_confirmatory_results.json": {
+      "sha256": "30d767febdf7e0b26e8fdce4f5c6783f3d130198a8847e6c204ff66d9d5bdce7",
+      "bytes": 27624
+    },
+    "logs/phase19h/p19h_stage3_1_exploratory_results.json": {
+      "sha256": "b35abb8f8908ae20cf60c78335c659cdca57680ee956fe91986afc1cd97d07fb",
+      "bytes": 32464
+    },
+    "models/probabilistic_diagnostics.py": {
+      "sha256": "1fac93ef0e785c50eca8513b011e347ac59b09636713b2615b043330059cf84e",
+      "bytes": 67579
+    },
+    "models/world_model.py": {
+      "sha256": "63d375b535e6ce6451a3a0f1276d15bf6c8b1538a4a043d1e59a27097b5abaab",
+      "bytes": 66348
+    },
+    "models/transfer_decision.py": {
+      "sha256": "aeeee163fbe462c0737ac7a821c95e0460ce695e3918fc9f49f9910a73109003",
+      "bytes": 36322
+    },
+    "models/uncertainty_adequacy.py": {
+      "sha256": "e01fb99d14b9022cf09ad262c6b2b8bb6456756dead2f52782940d9470f67f67",
+      "bytes": 54564
+    },
+    "docs/phase19h/PHASE_19H_STAGE4_EXPERIMENT_REGISTRY.md": {
+      "sha256": "c0dbe4508829828c1eb76ee82ace0c4374ca18f94b3caf1a21a162c4e8675908",
+      "bytes": 8328
+    },
+    "docs/phase19h/PHASE_19H_STAGE4_SEED_PROVENANCE_AUDIT.md": {
+      "sha256": "7701a6b1e354bcbafcd83205a0deca90c1b081435c27d891f6dd391a12d0c0d9",
+      "bytes": 3922
+    },
+    "experiments/phase19h_stage4_confirmatory.py": {
+      "sha256": "bbd170de2eb2384e504ab8713908fb6b82f689dc14620db15fc65a728ba4469f",
+      "bytes": 42895
+    },
+    "tests/test_phase19h_stage4.py": {
+      "sha256": "02f58687dcd87f66b7c653d10a2bcef60cdea798533d16efcefc630f50057f72",
+      "bytes": 3147
+    },
+    "logs/phase19h/p19h_stage4_confirmatory_results.json": {
+      "sha256": "4006c5ba3f5a9c0b8dd5136043105b0a44da84ae6b1504bcb7fba864899ff605",
+      "bytes": 22134
+    },
+    "logs/phase19h/PHASE_19H_STAGE4_FINAL_VERDICT.json": {
+      "sha256": "6a029b22de1efaca254977d9e446910f1e49d07f71832b9eac35668060e66c1c",
+      "bytes": 2367
+    },
+    "logs/phase19h/PHASE_19H_STAGE4_DESIGN_REVIEW_VERDICT.json": {
+      "sha256": "4e2dc93c9767c7c71f87fc6b6e10f80923c3a5c4733bbedd4aaccfb4dba8a0a5",
+      "bytes": 2202
+    },
+    "logs/phase19h/PHASE_19H_STAGE4_PRE_EXECUTION_AUDIT.json": {
+      "sha256": "5a1a262cd82c94906775ef526ba9d2caf30ca039395a73763488fa4dfbbde10c",
+      "bytes": 1343
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_PRE_EXECUTION_VERIFICATION.md": {
+      "sha256": "7377540505ff23af140d1eeec1f6d315953bf0de662ef2da034faf1f7a740974",
+      "bytes": 2142
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_CONFIRMATORY_REPORT.md": {
+      "sha256": "9b8462c75db33dd3a25e9a77b84df6490e35eda2fbbafb6211357411ae666dc9",
+      "bytes": 8869
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_MATHEMATICAL_VERIFICATION.md": {
+      "sha256": "91bf31f17fdcb7573a4886c98fcee99a994d557abc9ed7f577039dceae90a3a5",
+      "bytes": 2770
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_FAILURE_ANALYSIS.md": {
+      "sha256": "10621dab81f7043671b41307e9e0ec50257d8a59a80ab19b158f4b1c686b54b1",
+      "bytes": 7536
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_FINAL_VERDICT.md": {
+      "sha256": "51c76ae746106560cf67aed555bf651d23c2efcc8c350972c63a2d2ee92dd26c",
+      "bytes": 4855
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_PROVENANCE_AUDIT.md": {
+      "sha256": "e02108b90d8c9314eeb0bedb3e253f417e63e7d077544329da68c409723febca",
+      "bytes": 2821
+    },
+    "docs/CSP-P19H-S4-E001.docx": {
+      "sha256": "0f4a8221faeb227a6fcdad3b3abd2ea78b148632a947e58d061814a42feae990",
+      "bytes": 38997
+    }
+  }
+}

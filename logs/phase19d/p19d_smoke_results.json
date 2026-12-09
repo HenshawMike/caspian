@@ -1,0 +1,3412 @@
+{
+  "experiment_id": "CSP-P19D-E001",
+  "split": "exploratory_smoke",
+  "seeds": [
+    9801,
+    9802,
+    9803,
+    9804,
+    9805
+  ],
+  "n_seeds": 5,
+  "hypotheses_met_count": "2/6",
+  "verdicts": {
+    "P19D-H1": false,
+    "P19D-H2": true,
+    "P19D-H3": false,
+    "P19D-H4": false,
+    "P19D-H5": false,
+    "P19D-H6": true
+  },
+  "condition_summary": {
+    "C1_unchanged": {
+      "expected_decision": "PRESERVE",
+      "decision_counts": {
+        "PRESERVE": 5,
+        "ADAPT": 0,
+        "RECONSTRUCT": 0,
+        "REJECT": 0
+      },
+      "exact_acc": 1.0,
+      "mean_confidence": 0.9725,
+      "mean_score_engine": 390.91,
+      "mean_score_preserve": 390.91,
+      "mean_score_scratch": 282.27,
+      "mean_score_p19c": 350.44,
+      "mean_score_uncond": 350.44
+    },
+    "C2_repr_only": {
+      "expected_decision": "ADAPT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 5,
+        "RECONSTRUCT": 0,
+        "REJECT": 0
+      },
+      "exact_acc": 1.0,
+      "mean_confidence": 0.9708,
+      "mean_score_engine": 382.12,
+      "mean_score_preserve": 246.12,
+      "mean_score_scratch": 334.44,
+      "mean_score_p19c": 382.12,
+      "mean_score_uncond": 384.27
+    },
+    "C3_dyn_only": {
+      "expected_decision": "ADAPT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 2,
+        "RECONSTRUCT": 3,
+        "REJECT": 0
+      },
+      "exact_acc": 0.4,
+      "mean_confidence": 0.415,
+      "mean_score_engine": 359.64,
+      "mean_score_preserve": 361.11,
+      "mean_score_scratch": 330.81,
+      "mean_score_p19c": 344.38,
+      "mean_score_uncond": 344.38
+    },
+    "C4_rew_only": {
+      "expected_decision": "ADAPT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 5,
+        "RECONSTRUCT": 0,
+        "REJECT": 0
+      },
+      "exact_acc": 1.0,
+      "mean_confidence": 0.9767,
+      "mean_score_engine": 137.39,
+      "mean_score_preserve": -345.21,
+      "mean_score_scratch": 122.36,
+      "mean_score_p19c": 136.09,
+      "mean_score_uncond": 135.81
+    },
+    "C5_bnd_only": {
+      "expected_decision": "ADAPT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 5,
+        "RECONSTRUCT": 0,
+        "REJECT": 0
+      },
+      "exact_acc": 1.0,
+      "mean_confidence": 0.8852,
+      "mean_score_engine": 246.3,
+      "mean_score_preserve": 240.86,
+      "mean_score_scratch": 225.7,
+      "mean_score_p19c": 217.38,
+      "mean_score_uncond": 217.38
+    },
+    "C6_combined": {
+      "expected_decision": "ADAPT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 4,
+        "RECONSTRUCT": 0,
+        "REJECT": 1
+      },
+      "exact_acc": 0.8,
+      "mean_confidence": 0.6869,
+      "mean_score_engine": 236.56,
+      "mean_score_preserve": 194.65,
+      "mean_score_scratch": 222.59,
+      "mean_score_p19c": 237.54,
+      "mean_score_uncond": 208.55
+    },
+    "C7_non_isomorphic": {
+      "expected_decision": "REJECT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 0,
+        "RECONSTRUCT": 0,
+        "REJECT": 5
+      },
+      "exact_acc": 1.0,
+      "mean_confidence": 0.02,
+      "mean_score_engine": 188.05,
+      "mean_score_preserve": -77.26,
+      "mean_score_scratch": 188.05,
+      "mean_score_p19c": 193.14,
+      "mean_score_uncond": 59.52
+    },
+    "C7b_reconstruct": {
+      "expected_decision": "RECONSTRUCT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 0,
+        "RECONSTRUCT": 5,
+        "REJECT": 0
+      },
+      "exact_acc": 1.0,
+      "mean_confidence": 0.02,
+      "mean_score_engine": 210.85,
+      "mean_score_preserve": -243.25,
+      "mean_score_scratch": 210.85,
+      "mean_score_p19c": 190.1,
+      "mean_score_uncond": 190.1
+    },
+    "U1_repr_rew_bnd": {
+      "expected_decision": "ADAPT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 0,
+        "RECONSTRUCT": 5,
+        "REJECT": 0
+      },
+      "exact_acc": 0.0,
+      "mean_confidence": 0.1173,
+      "mean_score_engine": 73.14,
+      "mean_score_preserve": -61.88,
+      "mean_score_scratch": 73.14,
+      "mean_score_p19c": 19.98,
+      "mean_score_uncond": 25.99
+    },
+    "U2_dyn_rew": {
+      "expected_decision": "ADAPT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 0,
+        "RECONSTRUCT": 5,
+        "REJECT": 0
+      },
+      "exact_acc": 0.0,
+      "mean_confidence": 0.02,
+      "mean_score_engine": 194.03,
+      "mean_score_preserve": -183.62,
+      "mean_score_scratch": 194.03,
+      "mean_score_p19c": 178.82,
+      "mean_score_uncond": 110.48
+    },
+    "U3_noniso_bnd": {
+      "expected_decision": "REJECT",
+      "decision_counts": {
+        "PRESERVE": 0,
+        "ADAPT": 0,
+        "RECONSTRUCT": 0,
+        "REJECT": 5
+      },
+      "exact_acc": 1.0,
+      "mean_confidence": 0.02,
+      "mean_score_engine": 211.21,
+      "mean_score_preserve": -150.12,
+      "mean_score_scratch": 211.21,
+      "mean_score_p19c": 178.99,
+      "mean_score_uncond": 11.23
+    }
+  },
+  "H1": {
+    "met": false,
+    "binary_acceptance_acc_core": 0.9,
+    "c7_vs_scratch": {
+      "n": 5,
+      "mean_delta": 0.0,
+      "sd_delta": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "cohens_dz": 0.0,
+      "perm_p": 1.0,
+      "wins": 0,
+      "ci_strictly_positive": false
+    },
+    "c7_vs_uncond": {
+      "n": 5,
+      "mean_delta": 128.53727,
+      "sd_delta": 86.47791,
+      "ci95_low": 56.51291,
+      "ci95_high": 190.24509,
+      "cohens_dz": 1.4864,
+      "perm_p": 0.06519,
+      "wins": 5,
+      "ci_strictly_positive": true
+    }
+  },
+  "H2": {
+    "met": true,
+    "macro_f1": 0.8407,
+    "axis_f1": {
+      "repr_shift": 1.0,
+      "dyn_shift": 0.8824,
+      "rew_shift": 0.9091,
+      "bnd_shift": 0.5714
+    },
+    "c3_dyn_recall": 1.0,
+    "single_shift_confusion_rate": 0.0
+  },
+  "H3": {
+    "met": false,
+    "exact_4way_acc": 0.9,
+    "vs_preserve": {
+      "n": 5,
+      "mean_delta": 172.9863,
+      "sd_delta": 11.92872,
+      "ci95_low": 162.32674,
+      "ci95_high": 179.44741,
+      "cohens_dz": 14.5017,
+      "perm_p": 0.06459,
+      "wins": 5,
+      "ci_strictly_positive": true
+    },
+    "vs_scratch": {
+      "n": 5,
+      "mean_delta": 29.34502,
+      "sd_delta": 29.60558,
+      "ci95_low": 13.49944,
+      "ci95_high": 55.86571,
+      "cohens_dz": 0.9912,
+      "perm_p": 0.06349,
+      "wins": 5,
+      "ci_strictly_positive": true
+    },
+    "vs_uncond": {
+      "n": 5,
+      "mean_delta": 32.67366,
+      "sd_delta": 16.34386,
+      "ci95_low": 20.44413,
+      "ci95_high": 45.39846,
+      "cohens_dz": 1.9991,
+      "perm_p": 0.06039,
+      "wins": 5,
+      "ci_strictly_positive": true
+    },
+    "vs_p19c": {
+      "n": 5,
+      "mean_delta": 12.57848,
+      "sd_delta": 13.30756,
+      "ci95_low": 2.94187,
+      "ci95_high": 22.38891,
+      "cohens_dz": 0.9452,
+      "perm_p": 0.12559,
+      "wins": 4,
+      "ci_strictly_positive": true
+    },
+    "holm_p": {
+      "vs_uncond": 0.18117,
+      "vs_scratch": 0.18117,
+      "vs_preserve": 0.18117
+    }
+  },
+  "H4": {
+    "met": false,
+    "auroc": 0.7867,
+    "brier": 0.2174,
+    "ece_5bin": 0.1939,
+    "n_pairs": 40,
+    "base_rate_transfer_better": 0.75
+  },
+  "H5": {
+    "met": false,
+    "unseen_binary_acc": 0.3333,
+    "u3_vs_scratch": {
+      "n": 5,
+      "mean_delta": 0.0,
+      "sd_delta": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "cohens_dz": 0.0,
+      "perm_p": 1.0,
+      "wins": 0,
+      "ci_strictly_positive": false
+    },
+    "vs_preserve": {
+      "n": 5,
+      "mean_delta": 291.33187,
+      "sd_delta": 3.26172,
+      "ci95_low": 289.11621,
+      "ci95_high": 294.11155,
+      "cohens_dz": 89.3183,
+      "perm_p": 0.06229,
+      "wins": 5,
+      "ci_strictly_positive": true
+    },
+    "vs_uncond": {
+      "n": 5,
+      "mean_delta": 110.22692,
+      "sd_delta": 40.72486,
+      "ci95_low": 74.83604,
+      "ci95_high": 139.19007,
+      "cohens_dz": 2.7066,
+      "perm_p": 0.06259,
+      "wins": 5,
+      "ci_strictly_positive": true
+    },
+    "holm_p": {
+      "vs_preserve": 0.12458,
+      "vs_uncond": 0.12458
+    }
+  },
+  "H6": {
+    "met": true,
+    "mean_inference_ms": 4.589,
+    "mean_diagnosis_ms": 44.76,
+    "mean_cv_utility_ms": 892.12,
+    "mean_total_decision_adapt_ms": 1178.09,
+    "mean_scratch_adapt_ms": 72.43,
+    "determinism_diff": 0.0,
+    "ast_passed": true,
+    "ast_violations": []
+  },
+  "per_seed": [
+    {
+      "seed": 9801,
+      "source_fit_ms": 1261.705,
+      "wall_time_seed_s": 52.708,
+      "conditions": {
+        "C1_unchanged": {
+          "expected_decision": "PRESERVE",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision": "PRESERVE",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.96909,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.61325,
+            "rho_dyn": 0.6108,
+            "f_compat": 1.0,
+            "rho_rew": 0.02507,
+            "rho_bnd": 0.008
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.0016,
+            "ADAPT": -0.0166,
+            "RECONSTRUCT": -0.04114,
+            "REJECT": -0.54114
+          },
+          "compute_ms": {
+            "diagnosis_ms": 50.703,
+            "cv_utility_ms": 384.27,
+            "execution_ms": 0.432,
+            "total_decision_adapt_ms": 435.405
+          },
+          "scratch_adapt_ms": 66.064,
+          "mean_inference_ms": 5.2486,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 388.87336000000005,
+            "always_preserve": 388.87336000000005,
+            "always_scratch": 312.04526833333335,
+            "always_adapt_p19c": 357.847555,
+            "unconditional_transfer": 357.847555
+          },
+          "losses": {
+            "decision_engine": 0.00166,
+            "always_scratch": 0.02325,
+            "always_adapt_p19c": 0.01464
+          }
+        },
+        "C2_repr_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.59047,
+            "mean_shift": 1.03932,
+            "rho_dyn": 0.6078,
+            "f_compat": 1.0,
+            "rho_rew": 2.20206,
+            "rho_bnd": 0.2808
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.83939,
+            "ADAPT": -0.0094,
+            "RECONSTRUCT": -0.04756,
+            "REJECT": -0.54756
+          },
+          "compute_ms": {
+            "diagnosis_ms": 56.154,
+            "cv_utility_ms": 2715.008,
+            "execution_ms": 895.937,
+            "total_decision_adapt_ms": 3667.099
+          },
+          "scratch_adapt_ms": 76.615,
+          "mean_inference_ms": 4.6149,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 379.2867483333334,
+            "always_preserve": 246.95253166666666,
+            "always_scratch": 368.56541999999996,
+            "always_adapt_p19c": 379.2867483333334,
+            "unconditional_transfer": 391.2075183333333
+          },
+          "losses": {
+            "decision_engine": 0.00515,
+            "always_scratch": 0.01914,
+            "always_adapt_p19c": 0.00515
+          }
+        },
+        "C3_dyn_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.07251,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.53141,
+            "rho_dyn": 0.6579,
+            "f_compat": 0.75,
+            "rho_rew": 0.07715,
+            "rho_bnd": 0.2386
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.05408,
+            "ADAPT": -0.06515,
+            "RECONSTRUCT": -0.05335,
+            "REJECT": -0.55335
+          },
+          "compute_ms": {
+            "diagnosis_ms": 28.588,
+            "cv_utility_ms": 317.571,
+            "execution_ms": 73.075,
+            "total_decision_adapt_ms": 419.234
+          },
+          "scratch_adapt_ms": 65.04,
+          "mean_inference_ms": 4.7015,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 300.250115,
+            "always_preserve": 365.04070666666667,
+            "always_scratch": 300.250115,
+            "always_adapt_p19c": 292.55983833333335,
+            "unconditional_transfer": 292.55983833333335
+          },
+          "losses": {
+            "decision_engine": 0.06863,
+            "always_scratch": 0.06863,
+            "always_adapt_p19c": 0.03746
+          }
+        },
+        "C4_rew_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.52014,
+            "rho_dyn": 0.721,
+            "f_compat": 1.0,
+            "rho_rew": 95.93413,
+            "rho_bnd": 0.003
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.84163,
+            "ADAPT": -0.00705,
+            "RECONSTRUCT": -0.06201,
+            "REJECT": -0.56201
+          },
+          "compute_ms": {
+            "diagnosis_ms": 26.27,
+            "cv_utility_ms": 2223.285,
+            "execution_ms": 685.529,
+            "total_decision_adapt_ms": 2935.084
+          },
+          "scratch_adapt_ms": 64.856,
+          "mean_inference_ms": 4.8252,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 136.85384666666667,
+            "always_preserve": -347.08791,
+            "always_scratch": 127.14069500000001,
+            "always_adapt_p19c": 136.98268,
+            "unconditional_transfer": 136.86193333333333
+          },
+          "losses": {
+            "decision_engine": 0.00274,
+            "always_scratch": 0.03081,
+            "always_adapt_p19c": 0.00368
+          }
+        },
+        "C5_bnd_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.915,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.57932,
+            "rho_dyn": 1.3189,
+            "f_compat": 0.75,
+            "rho_rew": 0.02628,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.04473,
+            "ADAPT": -0.02521,
+            "RECONSTRUCT": -0.05222,
+            "REJECT": -0.55222
+          },
+          "compute_ms": {
+            "diagnosis_ms": 30.749,
+            "cv_utility_ms": 316.532,
+            "execution_ms": 26.148,
+            "total_decision_adapt_ms": 373.428
+          },
+          "scratch_adapt_ms": 69.105,
+          "mean_inference_ms": 4.0486,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 240.46269499999997,
+            "always_preserve": 239.79062,
+            "always_scratch": 242.31533833333333,
+            "always_adapt_p19c": 238.780165,
+            "unconditional_transfer": 238.780165
+          },
+          "losses": {
+            "decision_engine": 0.02055,
+            "always_scratch": 0.02983,
+            "always_adapt_p19c": 0.02691
+          }
+        },
+        "C6_combined": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.53333,
+            "mean_shift": 0.58861,
+            "rho_dyn": 7.3167,
+            "f_compat": 0.0,
+            "rho_rew": 9.12172,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.81196,
+            "ADAPT": -0.54855,
+            "RECONSTRUCT": -0.05855,
+            "REJECT": -0.03855
+          },
+          "compute_ms": {
+            "diagnosis_ms": 54.356,
+            "cv_utility_ms": 203.42,
+            "execution_ms": 77.375,
+            "total_decision_adapt_ms": 335.151
+          },
+          "scratch_adapt_ms": 71.972,
+          "mean_inference_ms": 4.5784,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 236.93102166666668,
+            "always_preserve": 161.32502666666667,
+            "always_scratch": 236.93102166666668,
+            "always_adapt_p19c": 241.84668166666665,
+            "unconditional_transfer": 147.62111166666668
+          },
+          "losses": {
+            "decision_engine": 0.03614,
+            "always_scratch": 0.03614,
+            "always_adapt_p19c": 0.11285
+          }
+        },
+        "C7_non_isomorphic": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.80416,
+            "mean_shift": 0.86211,
+            "rho_dyn": 29.578,
+            "f_compat": 0.0,
+            "rho_rew": 31.99085,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.67403,
+            "ADAPT": -0.56647,
+            "RECONSTRUCT": -0.07647,
+            "REJECT": -0.05647
+          },
+          "compute_ms": {
+            "diagnosis_ms": 48.56,
+            "cv_utility_ms": 187.229,
+            "execution_ms": 65.54,
+            "total_decision_adapt_ms": 301.329
+          },
+          "scratch_adapt_ms": 74.241,
+          "mean_inference_ms": 4.5682,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 96.60431833333332,
+            "always_preserve": -55.767478333333344,
+            "always_scratch": 96.60431833333332,
+            "always_adapt_p19c": 165.39983166666667,
+            "unconditional_transfer": 27.346853333333332
+          },
+          "losses": {
+            "decision_engine": 0.04652,
+            "always_scratch": 0.04652,
+            "always_adapt_p19c": 0.03475
+          }
+        },
+        "C7b_reconstruct": {
+          "expected_decision": "RECONSTRUCT",
+          "expected_accept": false,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.50725,
+            "rho_dyn": 29.3639,
+            "f_compat": 0.0,
+            "rho_rew": 228.61484,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.27437,
+            "ADAPT": -0.54211,
+            "RECONSTRUCT": -0.05211,
+            "REJECT": -0.55211
+          },
+          "compute_ms": {
+            "diagnosis_ms": 64.416,
+            "cv_utility_ms": 231.272,
+            "execution_ms": 74.61,
+            "total_decision_adapt_ms": 370.297
+          },
+          "scratch_adapt_ms": 73.024,
+          "mean_inference_ms": 4.5521,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 213.42688166666667,
+            "always_preserve": -221.610915,
+            "always_scratch": 213.42688166666667,
+            "always_adapt_p19c": 213.42688166666667,
+            "unconditional_transfer": 213.42688166666667
+          },
+          "losses": {
+            "decision_engine": 0.11761,
+            "always_scratch": 0.11761,
+            "always_adapt_p19c": 0.02743
+          }
+        },
+        "U1_repr_rew_bnd": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": false,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.65221,
+            "mean_shift": 0.78493,
+            "rho_dyn": 0.8434,
+            "f_compat": 1.0,
+            "rho_rew": 247.90731,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.66764,
+            "ADAPT": -0.5813,
+            "RECONSTRUCT": -0.09054,
+            "REJECT": -0.59054
+          },
+          "compute_ms": {
+            "diagnosis_ms": 55.704,
+            "cv_utility_ms": 253.365,
+            "execution_ms": 72.145,
+            "total_decision_adapt_ms": 381.214
+          },
+          "scratch_adapt_ms": 64.266,
+          "mean_inference_ms": 4.5889,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 44.38245333333333,
+            "always_preserve": -63.32211833333333,
+            "always_scratch": 44.38245333333333,
+            "always_adapt_p19c": -2.792761666666667,
+            "unconditional_transfer": -2.792761666666667
+          },
+          "losses": {
+            "decision_engine": 0.0447,
+            "always_scratch": 0.0447,
+            "always_adapt_p19c": 0.66098
+          }
+        },
+        "U2_dyn_rew": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.60423,
+            "rho_dyn": 14.7111,
+            "f_compat": 0.0,
+            "rho_rew": 407.10584,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -7.35083,
+            "ADAPT": -0.57453,
+            "RECONSTRUCT": -0.08453,
+            "REJECT": -0.58453
+          },
+          "compute_ms": {
+            "diagnosis_ms": 29.938,
+            "cv_utility_ms": 215.646,
+            "execution_ms": 65.248,
+            "total_decision_adapt_ms": 310.832
+          },
+          "scratch_adapt_ms": 71.947,
+          "mean_inference_ms": 4.1912,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 218.21361000000002,
+            "always_preserve": -186.1947416666667,
+            "always_scratch": 218.21361000000002,
+            "always_adapt_p19c": 154.4323883333333,
+            "unconditional_transfer": 58.13063166666668
+          },
+          "losses": {
+            "decision_engine": 0.05815,
+            "always_scratch": 0.05815,
+            "always_adapt_p19c": 0.03166
+          }
+        },
+        "U3_noniso_bnd": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.68062,
+            "mean_shift": 0.84479,
+            "rho_dyn": 31.5935,
+            "f_compat": 0.0,
+            "rho_rew": 1914.76884,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.34169,
+            "ADAPT": -0.56692,
+            "RECONSTRUCT": -0.07692,
+            "REJECT": -0.05692
+          },
+          "compute_ms": {
+            "diagnosis_ms": 61.584,
+            "cv_utility_ms": 200.872,
+            "execution_ms": 71.575,
+            "total_decision_adapt_ms": 334.031
+          },
+          "scratch_adapt_ms": 65.312,
+          "mean_inference_ms": 4.7973,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 213.96510333333333,
+            "always_preserve": -150.01576833333334,
+            "always_scratch": 213.96510333333333,
+            "always_adapt_p19c": 37.36363,
+            "unconditional_transfer": 23.432471666666668
+          },
+          "losses": {
+            "decision_engine": 0.03105,
+            "always_scratch": 0.03105,
+            "always_adapt_p19c": 0.1017
+          }
+        }
+      }
+    },
+    {
+      "seed": 9802,
+      "source_fit_ms": 746.148,
+      "wall_time_seed_s": 55.078,
+      "conditions": {
+        "C1_unchanged": {
+          "expected_decision": "PRESERVE",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision": "PRESERVE",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.97877,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.50662,
+            "rho_dyn": 0.4418,
+            "f_compat": 1.0,
+            "rho_rew": 0.01261,
+            "rho_bnd": 0.0119
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.00142,
+            "ADAPT": -0.01642,
+            "RECONSTRUCT": -0.04257,
+            "REJECT": -0.54257
+          },
+          "compute_ms": {
+            "diagnosis_ms": 27.247,
+            "cv_utility_ms": 196.695,
+            "execution_ms": 0.296,
+            "total_decision_adapt_ms": 224.239
+          },
+          "scratch_adapt_ms": 66.411,
+          "mean_inference_ms": 4.7142,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 391.6675433333333,
+            "always_preserve": 391.6675433333333,
+            "always_scratch": 319.45869666666664,
+            "always_adapt_p19c": 324.13666,
+            "unconditional_transfer": 324.13666
+          },
+          "losses": {
+            "decision_engine": 0.00203,
+            "always_scratch": 0.02531,
+            "always_adapt_p19c": 0.02731
+          }
+        },
+        "C2_repr_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.95398,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.58545,
+            "mean_shift": 1.10997,
+            "rho_dyn": 0.7577,
+            "f_compat": 1.0,
+            "rho_rew": 1.90751,
+            "rho_bnd": 0.2547
+          },
+          "expected_utilities": {
+            "PRESERVE": -2.08744,
+            "ADAPT": -0.01047,
+            "RECONSTRUCT": -0.04145,
+            "REJECT": -0.54145
+          },
+          "compute_ms": {
+            "diagnosis_ms": 46.779,
+            "cv_utility_ms": 2696.396,
+            "execution_ms": 870.076,
+            "total_decision_adapt_ms": 3613.251
+          },
+          "scratch_adapt_ms": 83.556,
+          "mean_inference_ms": 4.0157,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 378.46722500000004,
+            "always_preserve": 256.1420366666667,
+            "always_scratch": 341.4842533333333,
+            "always_adapt_p19c": 378.46722500000004,
+            "unconditional_transfer": 379.11041
+          },
+          "losses": {
+            "decision_engine": 0.00569,
+            "always_scratch": 0.06172,
+            "always_adapt_p19c": 0.00569
+          }
+        },
+        "C3_dyn_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.75837,
+            "rho_dyn": 5.6547,
+            "f_compat": 0.25,
+            "rho_rew": 0.0119,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.07748,
+            "ADAPT": -0.54252,
+            "RECONSTRUCT": -0.05252,
+            "REJECT": -0.55252
+          },
+          "compute_ms": {
+            "diagnosis_ms": 30.354,
+            "cv_utility_ms": 202.882,
+            "execution_ms": 70.223,
+            "total_decision_adapt_ms": 303.458
+          },
+          "scratch_adapt_ms": 69.318,
+          "mean_inference_ms": 4.6645,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 375.46039999999994,
+            "always_preserve": 355.51123,
+            "always_scratch": 375.46039999999994,
+            "always_adapt_p19c": 371.87629999999996,
+            "unconditional_transfer": 371.87629999999996
+          },
+          "losses": {
+            "decision_engine": 0.02414,
+            "always_scratch": 0.02414,
+            "always_adapt_p19c": 0.02124
+          }
+        },
+        "C4_rew_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.60423,
+            "rho_dyn": 1.3811,
+            "f_compat": 1.0,
+            "rho_rew": 100.06639,
+            "rho_bnd": 0.0154
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.76253,
+            "ADAPT": -0.00878,
+            "RECONSTRUCT": -0.05492,
+            "REJECT": -0.55492
+          },
+          "compute_ms": {
+            "diagnosis_ms": 25.023,
+            "cv_utility_ms": 2200.852,
+            "execution_ms": 712.134,
+            "total_decision_adapt_ms": 2938.009
+          },
+          "scratch_adapt_ms": 73.889,
+          "mean_inference_ms": 4.6331,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 137.26282333333333,
+            "always_preserve": -346.31509,
+            "always_scratch": 124.33404333333333,
+            "always_adapt_p19c": 135.54814333333334,
+            "unconditional_transfer": 137.15203999999997
+          },
+          "losses": {
+            "decision_engine": 0.00399,
+            "always_scratch": 0.02514,
+            "always_adapt_p19c": 0.00523
+          }
+        },
+        "C5_bnd_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.9181,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.51704,
+            "rho_dyn": 0.9855,
+            "f_compat": 0.75,
+            "rho_rew": 0.02529,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.02863,
+            "ADAPT": -0.02604,
+            "RECONSTRUCT": -0.04894,
+            "REJECT": -0.54894
+          },
+          "compute_ms": {
+            "diagnosis_ms": 27.115,
+            "cv_utility_ms": 262.364,
+            "execution_ms": 24.62,
+            "total_decision_adapt_ms": 314.1
+          },
+          "scratch_adapt_ms": 79.572,
+          "mean_inference_ms": 4.3482,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 221.80746000000002,
+            "always_preserve": 241.55618166666667,
+            "always_scratch": 242.62898333333337,
+            "always_adapt_p19c": 242.42431333333332,
+            "unconditional_transfer": 242.42431333333332
+          },
+          "losses": {
+            "decision_engine": 0.03025,
+            "always_scratch": 0.0458,
+            "always_adapt_p19c": 0.03645
+          }
+        },
+        "C6_combined": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.6182,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.50785,
+            "mean_shift": 0.74025,
+            "rho_dyn": 1.0042,
+            "f_compat": 0.5,
+            "rho_rew": 5.03749,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.89953,
+            "ADAPT": -0.04393,
+            "RECONSTRUCT": -0.06093,
+            "REJECT": -0.56093
+          },
+          "compute_ms": {
+            "diagnosis_ms": 53.809,
+            "cv_utility_ms": 2610.972,
+            "execution_ms": 804.376,
+            "total_decision_adapt_ms": 3469.157
+          },
+          "scratch_adapt_ms": 67.322,
+          "mean_inference_ms": 4.5736,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 240.7988783333333,
+            "always_preserve": 203.38237833333335,
+            "always_scratch": 243.49747666666664,
+            "always_adapt_p19c": 240.7988783333333,
+            "unconditional_transfer": 242.21534833333337
+          },
+          "losses": {
+            "decision_engine": 0.04129,
+            "always_scratch": 0.02953,
+            "always_adapt_p19c": 0.04129
+          }
+        },
+        "C7_non_isomorphic": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.73534,
+            "mean_shift": 0.61371,
+            "rho_dyn": 9.4295,
+            "f_compat": 0.25,
+            "rho_rew": 684.09966,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.44735,
+            "ADAPT": -0.56217,
+            "RECONSTRUCT": -0.07217,
+            "REJECT": -0.05217
+          },
+          "compute_ms": {
+            "diagnosis_ms": 51.937,
+            "cv_utility_ms": 202.737,
+            "execution_ms": 76.47,
+            "total_decision_adapt_ms": 331.145
+          },
+          "scratch_adapt_ms": 75.068,
+          "mean_inference_ms": 4.0788,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 208.66852333333335,
+            "always_preserve": -97.90756166666665,
+            "always_scratch": 208.66852333333335,
+            "always_adapt_p19c": 165.31874333333334,
+            "unconditional_transfer": 8.038145
+          },
+          "losses": {
+            "decision_engine": 0.01746,
+            "always_scratch": 0.01746,
+            "always_adapt_p19c": 0.07647
+          }
+        },
+        "C7b_reconstruct": {
+          "expected_decision": "RECONSTRUCT",
+          "expected_accept": false,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.60973,
+            "rho_dyn": 28.3929,
+            "f_compat": 0.0,
+            "rho_rew": 129.71358,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.2068,
+            "ADAPT": -0.57215,
+            "RECONSTRUCT": -0.08215,
+            "REJECT": -0.58215
+          },
+          "compute_ms": {
+            "diagnosis_ms": 54.638,
+            "cv_utility_ms": 193.973,
+            "execution_ms": 74.611,
+            "total_decision_adapt_ms": 323.222
+          },
+          "scratch_adapt_ms": 66.364,
+          "mean_inference_ms": 4.5774,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 208.92751833333332,
+            "always_preserve": -247.37113999999997,
+            "always_scratch": 208.92751833333332,
+            "always_adapt_p19c": 156.0931866666667,
+            "unconditional_transfer": 156.0931866666667
+          },
+          "losses": {
+            "decision_engine": 0.01907,
+            "always_scratch": 0.01907,
+            "always_adapt_p19c": 0.01833
+          }
+        },
+        "U1_repr_rew_bnd": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": false,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.65619,
+            "mean_shift": 0.95779,
+            "rho_dyn": 1.0528,
+            "f_compat": 1.0,
+            "rho_rew": 61.65452,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.71556,
+            "ADAPT": -0.64156,
+            "RECONSTRUCT": -0.06961,
+            "REJECT": -0.56961
+          },
+          "compute_ms": {
+            "diagnosis_ms": 47.675,
+            "cv_utility_ms": 233.526,
+            "execution_ms": 87.234,
+            "total_decision_adapt_ms": 368.435
+          },
+          "scratch_adapt_ms": 79.231,
+          "mean_inference_ms": 4.8204,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 71.88801,
+            "always_preserve": -62.31167999999999,
+            "always_scratch": 71.88801,
+            "always_adapt_p19c": -5.252988333333334,
+            "unconditional_transfer": -5.252988333333334
+          },
+          "losses": {
+            "decision_engine": 0.05867,
+            "always_scratch": 0.05867,
+            "always_adapt_p19c": 0.52944
+          }
+        },
+        "U2_dyn_rew": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.49635,
+            "rho_dyn": 7.9758,
+            "f_compat": 0.0,
+            "rho_rew": 284.76132,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -5.23449,
+            "ADAPT": -0.53293,
+            "RECONSTRUCT": -0.04293,
+            "REJECT": -0.54293
+          },
+          "compute_ms": {
+            "diagnosis_ms": 34.972,
+            "cv_utility_ms": 202.477,
+            "execution_ms": 65.343,
+            "total_decision_adapt_ms": 302.792
+          },
+          "scratch_adapt_ms": 76.386,
+          "mean_inference_ms": 4.7362,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 211.8548066666667,
+            "always_preserve": -180.49418833333334,
+            "always_scratch": 211.8548066666667,
+            "always_adapt_p19c": 179.30886999999998,
+            "unconditional_transfer": 211.8548066666667
+          },
+          "losses": {
+            "decision_engine": 0.03387,
+            "always_scratch": 0.03387,
+            "always_adapt_p19c": 0.02863
+          }
+        },
+        "U3_noniso_bnd": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.67505,
+            "mean_shift": 0.88877,
+            "rho_dyn": 17.3656,
+            "f_compat": 0.0,
+            "rho_rew": 73.66272,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.59535,
+            "ADAPT": -0.57965,
+            "RECONSTRUCT": -0.08965,
+            "REJECT": -0.06965
+          },
+          "compute_ms": {
+            "diagnosis_ms": 59.501,
+            "cv_utility_ms": 219.453,
+            "execution_ms": 78.356,
+            "total_decision_adapt_ms": 357.311
+          },
+          "scratch_adapt_ms": 67.374,
+          "mean_inference_ms": 4.6371,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 213.014445,
+            "always_preserve": -150.068575,
+            "always_scratch": 213.014445,
+            "always_adapt_p19c": 213.014445,
+            "unconditional_transfer": 36.65607166666667
+          },
+          "losses": {
+            "decision_engine": 0.02933,
+            "always_scratch": 0.02933,
+            "always_adapt_p19c": 0.08791
+          }
+        }
+      }
+    },
+    {
+      "seed": 9803,
+      "source_fit_ms": 730.393,
+      "wall_time_seed_s": 55.447,
+      "conditions": {
+        "C1_unchanged": {
+          "expected_decision": "PRESERVE",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision": "PRESERVE",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.75235,
+            "rho_dyn": 0.575,
+            "f_compat": 1.0,
+            "rho_rew": 0.0131,
+            "rho_bnd": 0.011
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.00153,
+            "ADAPT": -0.01653,
+            "RECONSTRUCT": -0.04906,
+            "REJECT": -0.54906
+          },
+          "compute_ms": {
+            "diagnosis_ms": 30.286,
+            "cv_utility_ms": 198.692,
+            "execution_ms": 0.26,
+            "total_decision_adapt_ms": 229.238
+          },
+          "scratch_adapt_ms": 65.808,
+          "mean_inference_ms": 4.9329,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 393.01710166666663,
+            "always_preserve": 393.01710166666663,
+            "always_scratch": 71.80835833333333,
+            "always_adapt_p19c": 385.0891666666667,
+            "unconditional_transfer": 385.0891666666667
+          },
+          "losses": {
+            "decision_engine": 0.00158,
+            "always_scratch": 0.02456,
+            "always_adapt_p19c": 0.01915
+          }
+        },
+        "C2_repr_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.9598,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.74108,
+            "mean_shift": 1.07052,
+            "rho_dyn": 0.5445,
+            "f_compat": 1.0,
+            "rho_rew": 3.20389,
+            "rho_bnd": 0.3143
+          },
+          "expected_utilities": {
+            "PRESERVE": -2.73847,
+            "ADAPT": -0.01368,
+            "RECONSTRUCT": -0.04572,
+            "REJECT": -0.54572
+          },
+          "compute_ms": {
+            "diagnosis_ms": 47.813,
+            "cv_utility_ms": 2620.757,
+            "execution_ms": 918.131,
+            "total_decision_adapt_ms": 3586.702
+          },
+          "scratch_adapt_ms": 73.118,
+          "mean_inference_ms": 4.4926,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 377.8078983333333,
+            "always_preserve": 236.51298333333332,
+            "always_scratch": 232.52892333333332,
+            "always_adapt_p19c": 377.8078983333333,
+            "unconditional_transfer": 377.75621
+          },
+          "losses": {
+            "decision_engine": 0.00553,
+            "always_scratch": 0.12469,
+            "always_adapt_p19c": 0.00553
+          }
+        },
+        "C3_dyn_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.86207,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.61253,
+            "rho_dyn": 0.5049,
+            "f_compat": 0.75,
+            "rho_rew": 0.28009,
+            "rho_bnd": 0.4099
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.17504,
+            "ADAPT": -0.01798,
+            "RECONSTRUCT": -0.0422,
+            "REJECT": -0.5422
+          },
+          "compute_ms": {
+            "diagnosis_ms": 44.001,
+            "cv_utility_ms": 461.254,
+            "execution_ms": 31.867,
+            "total_decision_adapt_ms": 537.123
+          },
+          "scratch_adapt_ms": 64.413,
+          "mean_inference_ms": 4.5969,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 374.5539633333333,
+            "always_preserve": 354.01223666666664,
+            "always_scratch": 244.8487533333333,
+            "always_adapt_p19c": 328.741295,
+            "unconditional_transfer": 328.741295
+          },
+          "losses": {
+            "decision_engine": 0.00392,
+            "always_scratch": 0.04102,
+            "always_adapt_p19c": 0.02219
+          }
+        },
+        "C4_rew_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.96329,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.59882,
+            "rho_dyn": 0.6552,
+            "f_compat": 1.0,
+            "rho_rew": 94.08661,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.69102,
+            "ADAPT": -0.0086,
+            "RECONSTRUCT": -0.0589,
+            "REJECT": -0.5589
+          },
+          "compute_ms": {
+            "diagnosis_ms": 27.649,
+            "cv_utility_ms": 2224.288,
+            "execution_ms": 694.336,
+            "total_decision_adapt_ms": 2946.272
+          },
+          "scratch_adapt_ms": 70.902,
+          "mean_inference_ms": 4.2157,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 137.0922283333333,
+            "always_preserve": -343.90446000000003,
+            "always_scratch": 90.74380666666666,
+            "always_adapt_p19c": 134.01493333333335,
+            "unconditional_transfer": 134.01493333333335
+          },
+          "losses": {
+            "decision_engine": 0.00318,
+            "always_scratch": 0.04448,
+            "always_adapt_p19c": 0.00593
+          }
+        },
+        "C5_bnd_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.86122,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": true
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.77745,
+            "rho_dyn": 1.7735,
+            "f_compat": 0.5,
+            "rho_rew": 0.02764,
+            "rho_bnd": 0.946
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.05867,
+            "ADAPT": -0.0267,
+            "RECONSTRUCT": -0.04948,
+            "REJECT": -0.54948
+          },
+          "compute_ms": {
+            "diagnosis_ms": 27.953,
+            "cv_utility_ms": 259.015,
+            "execution_ms": 34.861,
+            "total_decision_adapt_ms": 321.829
+          },
+          "scratch_adapt_ms": 83.088,
+          "mean_inference_ms": 4.6182,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 254.86519666666663,
+            "always_preserve": 240.16865666666664,
+            "always_scratch": 244.00344833333335,
+            "always_adapt_p19c": 242.081225,
+            "unconditional_transfer": 242.081225
+          },
+          "losses": {
+            "decision_engine": 0.02254,
+            "always_scratch": 0.22091,
+            "always_adapt_p19c": 0.2351
+          }
+        },
+        "C6_combined": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.86855,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.43672,
+            "mean_shift": 0.78706,
+            "rho_dyn": 0.7255,
+            "f_compat": 0.5,
+            "rho_rew": 0.35468,
+            "rho_bnd": 0.0607
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.01349,
+            "ADAPT": -0.02707,
+            "RECONSTRUCT": -0.07232,
+            "REJECT": -0.57232
+          },
+          "compute_ms": {
+            "diagnosis_ms": 62.561,
+            "cv_utility_ms": 2606.289,
+            "execution_ms": 739.862,
+            "total_decision_adapt_ms": 3408.712
+          },
+          "scratch_adapt_ms": 77.362,
+          "mean_inference_ms": 4.7053,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 244.16624166666665,
+            "always_preserve": 203.65617666666665,
+            "always_scratch": 243.47231666666664,
+            "always_adapt_p19c": 244.16624166666665,
+            "unconditional_transfer": 214.788585
+          },
+          "losses": {
+            "decision_engine": 0.0177,
+            "always_scratch": 0.02938,
+            "always_adapt_p19c": 0.0177
+          }
+        },
+        "C7_non_isomorphic": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.72324,
+            "mean_shift": 0.65497,
+            "rho_dyn": 19.9708,
+            "f_compat": 0.0,
+            "rho_rew": 639.51508,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.43051,
+            "ADAPT": -0.56718,
+            "RECONSTRUCT": -0.07718,
+            "REJECT": -0.05718
+          },
+          "compute_ms": {
+            "diagnosis_ms": 61.882,
+            "cv_utility_ms": 217.291,
+            "execution_ms": 71.75,
+            "total_decision_adapt_ms": 350.923
+          },
+          "scratch_adapt_ms": 64.172,
+          "mean_inference_ms": 4.8189,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 209.14660666666668,
+            "always_preserve": -72.96032166666667,
+            "always_scratch": 209.14660666666668,
+            "always_adapt_p19c": 209.14660666666668,
+            "unconditional_transfer": 26.445721666666667
+          },
+          "losses": {
+            "decision_engine": 0.03363,
+            "always_scratch": 0.03363,
+            "always_adapt_p19c": 0.02302
+          }
+        },
+        "C7b_reconstruct": {
+          "expected_decision": "RECONSTRUCT",
+          "expected_accept": false,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.53808,
+            "rho_dyn": 13.9882,
+            "f_compat": 0.0,
+            "rho_rew": 562.70231,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.45157,
+            "ADAPT": -0.56612,
+            "RECONSTRUCT": -0.07612,
+            "REJECT": -0.57612
+          },
+          "compute_ms": {
+            "diagnosis_ms": 62.612,
+            "cv_utility_ms": 185.395,
+            "execution_ms": 66.15,
+            "total_decision_adapt_ms": 314.158
+          },
+          "scratch_adapt_ms": 71.529,
+          "mean_inference_ms": 4.2738,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 209.33917333333338,
+            "always_preserve": -249.37009333333333,
+            "always_scratch": 209.33917333333338,
+            "always_adapt_p19c": 209.33917333333338,
+            "unconditional_transfer": 209.33917333333338
+          },
+          "losses": {
+            "decision_engine": 0.03842,
+            "always_scratch": 0.03842,
+            "always_adapt_p19c": 0.0175
+          }
+        },
+        "U1_repr_rew_bnd": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": false,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.66074,
+            "mean_shift": 0.86913,
+            "rho_dyn": 0.7293,
+            "f_compat": 1.0,
+            "rho_rew": 151.13596,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.25768,
+            "ADAPT": -0.60352,
+            "RECONSTRUCT": -0.09111,
+            "REJECT": -0.59111
+          },
+          "compute_ms": {
+            "diagnosis_ms": 53.595,
+            "cv_utility_ms": 232.52,
+            "execution_ms": 75.013,
+            "total_decision_adapt_ms": 361.129
+          },
+          "scratch_adapt_ms": 80.861,
+          "mean_inference_ms": 4.3819,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 84.17912,
+            "always_preserve": -61.422883333333324,
+            "always_scratch": 84.17912,
+            "always_adapt_p19c": -5.179555,
+            "unconditional_transfer": -5.179555
+          },
+          "losses": {
+            "decision_engine": 0.04317,
+            "always_scratch": 0.04317,
+            "always_adapt_p19c": 0.52101
+          }
+        },
+        "U2_dyn_rew": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.68579,
+            "rho_dyn": 9.3214,
+            "f_compat": 0.25,
+            "rho_rew": 270.91022,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -5.48698,
+            "ADAPT": -0.55452,
+            "RECONSTRUCT": -0.06452,
+            "REJECT": -0.56452
+          },
+          "compute_ms": {
+            "diagnosis_ms": 28.733,
+            "cv_utility_ms": 238.034,
+            "execution_ms": 69.643,
+            "total_decision_adapt_ms": 336.409
+          },
+          "scratch_adapt_ms": 70.281,
+          "mean_inference_ms": 4.5549,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 177.98212166666667,
+            "always_preserve": -182.88915333333333,
+            "always_scratch": 177.98212166666667,
+            "always_adapt_p19c": 119.54781333333331,
+            "unconditional_transfer": 55.162125
+          },
+          "losses": {
+            "decision_engine": 0.03532,
+            "always_scratch": 0.03532,
+            "always_adapt_p19c": 0.06434
+          }
+        },
+        "U3_noniso_bnd": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.68002,
+            "mean_shift": 0.98666,
+            "rho_dyn": 8.5453,
+            "f_compat": 0.0,
+            "rho_rew": 2011.23124,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.65608,
+            "ADAPT": -0.56141,
+            "RECONSTRUCT": -0.07141,
+            "REJECT": -0.05141
+          },
+          "compute_ms": {
+            "diagnosis_ms": 52.264,
+            "cv_utility_ms": 202.168,
+            "execution_ms": 71.028,
+            "total_decision_adapt_ms": 325.46
+          },
+          "scratch_adapt_ms": 71.752,
+          "mean_inference_ms": 4.2227,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 213.086005,
+            "always_preserve": -149.41128333333336,
+            "always_scratch": 213.086005,
+            "always_adapt_p19c": 213.086005,
+            "unconditional_transfer": -30.73687333333333
+          },
+          "losses": {
+            "decision_engine": 0.06614,
+            "always_scratch": 0.06614,
+            "always_adapt_p19c": 0.17359
+          }
+        }
+      }
+    },
+    {
+      "seed": 9804,
+      "source_fit_ms": 766.075,
+      "wall_time_seed_s": 59.122,
+      "conditions": {
+        "C1_unchanged": {
+          "expected_decision": "PRESERVE",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision": "PRESERVE",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.95482,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.27488,
+            "rho_dyn": 0.9565,
+            "f_compat": 1.0,
+            "rho_rew": 0.02369,
+            "rho_bnd": 0.0561
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.00209,
+            "ADAPT": -0.01709,
+            "RECONSTRUCT": -0.03823,
+            "REJECT": -0.53823
+          },
+          "compute_ms": {
+            "diagnosis_ms": 28.85,
+            "cv_utility_ms": 214.103,
+            "execution_ms": 0.26,
+            "total_decision_adapt_ms": 243.213
+          },
+          "scratch_adapt_ms": 104.511,
+          "mean_inference_ms": 4.8908,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 391.16122333333334,
+            "always_preserve": 391.16122333333334,
+            "always_scratch": 358.82932666666665,
+            "always_adapt_p19c": 327.83181666666667,
+            "unconditional_transfer": 327.83181666666667
+          },
+          "losses": {
+            "decision_engine": 0.00193,
+            "always_scratch": 0.02941,
+            "always_adapt_p19c": 0.02618
+          }
+        },
+        "C2_repr_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.4687,
+            "mean_shift": 1.07991,
+            "rho_dyn": 0.4487,
+            "f_compat": 1.0,
+            "rho_rew": 0.14099,
+            "rho_bnd": 0.0312
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.71194,
+            "ADAPT": -0.01129,
+            "RECONSTRUCT": -0.04879,
+            "REJECT": -0.54879
+          },
+          "compute_ms": {
+            "diagnosis_ms": 46.892,
+            "cv_utility_ms": 2636.73,
+            "execution_ms": 852.963,
+            "total_decision_adapt_ms": 3536.585
+          },
+          "scratch_adapt_ms": 72.863,
+          "mean_inference_ms": 4.469,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 383.95419999999996,
+            "always_preserve": 249.08444833333337,
+            "always_scratch": 358.1084283333334,
+            "always_adapt_p19c": 383.95419999999996,
+            "unconditional_transfer": 381.663745
+          },
+          "losses": {
+            "decision_engine": 0.04179,
+            "always_scratch": 0.03573,
+            "always_adapt_p19c": 0.04179
+          }
+        },
+        "C3_dyn_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.9426,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.61208,
+            "rho_dyn": 0.5313,
+            "f_compat": 0.75,
+            "rho_rew": 0.05136,
+            "rho_bnd": 0.441
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.15719,
+            "ADAPT": -0.00904,
+            "RECONSTRUCT": -0.03888,
+            "REJECT": -0.53888
+          },
+          "compute_ms": {
+            "diagnosis_ms": 27.871,
+            "cv_utility_ms": 304.49,
+            "execution_ms": 29.816,
+            "total_decision_adapt_ms": 362.178
+          },
+          "scratch_adapt_ms": 66.328,
+          "mean_inference_ms": 4.638,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 380.48119833333334,
+            "always_preserve": 366.8524433333334,
+            "always_scratch": 366.0217333333333,
+            "always_adapt_p19c": 370.53698,
+            "unconditional_transfer": 370.53698
+          },
+          "losses": {
+            "decision_engine": 0.00346,
+            "always_scratch": 0.0115,
+            "always_adapt_p19c": 0.01209
+          }
+        },
+        "C4_rew_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.77566,
+            "rho_dyn": 0.8431,
+            "f_compat": 1.0,
+            "rho_rew": 138.44191,
+            "rho_bnd": 0.0266
+          },
+          "expected_utilities": {
+            "PRESERVE": -2.44732,
+            "ADAPT": -0.01473,
+            "RECONSTRUCT": -0.07455,
+            "REJECT": -0.57455
+          },
+          "compute_ms": {
+            "diagnosis_ms": 25.168,
+            "cv_utility_ms": 2135.237,
+            "execution_ms": 692.741,
+            "total_decision_adapt_ms": 2853.146
+          },
+          "scratch_adapt_ms": 65.12,
+          "mean_inference_ms": 4.3916,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 135.74114666666665,
+            "always_preserve": -345.11113666666665,
+            "always_scratch": 134.62828833333333,
+            "always_adapt_p19c": 135.73682999999997,
+            "unconditional_transfer": 132.83658
+          },
+          "losses": {
+            "decision_engine": 0.00574,
+            "always_scratch": 0.07282,
+            "always_adapt_p19c": 0.00806
+          }
+        },
+        "C5_bnd_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.81494,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": true
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.52531,
+            "rho_dyn": 2.3563,
+            "f_compat": 0.75,
+            "rho_rew": 0.02172,
+            "rho_bnd": 0.9223
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.04249,
+            "ADAPT": -0.05559,
+            "RECONSTRUCT": -0.0752,
+            "REJECT": -0.5752
+          },
+          "compute_ms": {
+            "diagnosis_ms": 30.601,
+            "cv_utility_ms": 284.29,
+            "execution_ms": 26.457,
+            "total_decision_adapt_ms": 341.348
+          },
+          "scratch_adapt_ms": 74.637,
+          "mean_inference_ms": 4.4596,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 257.08782333333335,
+            "always_preserve": 240.9241533333333,
+            "always_scratch": 166.60258166666668,
+            "always_adapt_p19c": 129.14946999999998,
+            "unconditional_transfer": 129.14946999999998
+          },
+          "losses": {
+            "decision_engine": 0.01237,
+            "always_scratch": 0.03638,
+            "always_adapt_p19c": 0.03304
+          }
+        },
+        "C6_combined": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.9478,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.72308,
+            "mean_shift": 0.65198,
+            "rho_dyn": 3.2021,
+            "f_compat": 0.5,
+            "rho_rew": 2.86851,
+            "rho_bnd": 0.0308
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.57985,
+            "ADAPT": -0.02057,
+            "RECONSTRUCT": -0.05123,
+            "REJECT": -0.55123
+          },
+          "compute_ms": {
+            "diagnosis_ms": 58.454,
+            "cv_utility_ms": 2778.437,
+            "execution_ms": 816.556,
+            "total_decision_adapt_ms": 3653.447
+          },
+          "scratch_adapt_ms": 67.696,
+          "mean_inference_ms": 5.5439,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 225.29000166666663,
+            "always_preserve": 203.20125166666665,
+            "always_scratch": 237.56843333333336,
+            "always_adapt_p19c": 225.29000166666663,
+            "unconditional_transfer": 224.86542833333337
+          },
+          "losses": {
+            "decision_engine": 0.04991,
+            "always_scratch": 0.19046,
+            "always_adapt_p19c": 0.04991
+          }
+        },
+        "C7_non_isomorphic": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.67561,
+            "mean_shift": 0.55766,
+            "rho_dyn": 11.3074,
+            "f_compat": 0.0,
+            "rho_rew": 1074.52862,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.5662,
+            "ADAPT": -0.57539,
+            "RECONSTRUCT": -0.08539,
+            "REJECT": -0.06539
+          },
+          "compute_ms": {
+            "diagnosis_ms": 49.677,
+            "cv_utility_ms": 186.578,
+            "execution_ms": 67.42,
+            "total_decision_adapt_ms": 303.675
+          },
+          "scratch_adapt_ms": 72.585,
+          "mean_inference_ms": 4.4897,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 212.69565999999998,
+            "always_preserve": -80.25042666666666,
+            "always_scratch": 212.69565999999998,
+            "always_adapt_p19c": 212.69565999999998,
+            "unconditional_transfer": 28.13273
+          },
+          "losses": {
+            "decision_engine": 0.02052,
+            "always_scratch": 0.02052,
+            "always_adapt_p19c": 0.03205
+          }
+        },
+        "C7b_reconstruct": {
+          "expected_decision": "RECONSTRUCT",
+          "expected_accept": false,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.49657,
+            "rho_dyn": 12.0755,
+            "f_compat": 0.0,
+            "rho_rew": 8.21115,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.16519,
+            "ADAPT": -0.54113,
+            "RECONSTRUCT": -0.05113,
+            "REJECT": -0.55113
+          },
+          "compute_ms": {
+            "diagnosis_ms": 56.129,
+            "cv_utility_ms": 206.606,
+            "execution_ms": 72.581,
+            "total_decision_adapt_ms": 335.315
+          },
+          "scratch_adapt_ms": 69.991,
+          "mean_inference_ms": 4.6208,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 208.68837833333336,
+            "always_preserve": -248.634775,
+            "always_scratch": 208.68837833333336,
+            "always_adapt_p19c": 157.78716666666665,
+            "unconditional_transfer": 157.78716666666665
+          },
+          "losses": {
+            "decision_engine": 0.01479,
+            "always_scratch": 0.01479,
+            "always_adapt_p19c": 0.01378
+          }
+        },
+        "U1_repr_rew_bnd": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.3375,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.65973,
+            "mean_shift": 0.81812,
+            "rho_dyn": 0.7081,
+            "f_compat": 0.75,
+            "rho_rew": 159.49503,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.29338,
+            "ADAPT": -0.10042,
+            "RECONSTRUCT": -0.06995,
+            "REJECT": -0.56995
+          },
+          "compute_ms": {
+            "diagnosis_ms": 56.864,
+            "cv_utility_ms": 2771.628,
+            "execution_ms": 78.535,
+            "total_decision_adapt_ms": 2907.028
+          },
+          "scratch_adapt_ms": 70.522,
+          "mean_inference_ms": 4.7561,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 90.09487,
+            "always_preserve": -60.25943833333334,
+            "always_scratch": 90.09487,
+            "always_adapt_p19c": 72.08157833333333,
+            "unconditional_transfer": 83.18552
+          },
+          "losses": {
+            "decision_engine": 0.05437,
+            "always_scratch": 0.05437,
+            "always_adapt_p19c": 0.12996
+          }
+        },
+        "U2_dyn_rew": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.65734,
+            "rho_dyn": 8.2248,
+            "f_compat": 0.0,
+            "rho_rew": 224.31258,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -4.20078,
+            "ADAPT": -0.55197,
+            "RECONSTRUCT": -0.06197,
+            "REJECT": -0.56197
+          },
+          "compute_ms": {
+            "diagnosis_ms": 37.957,
+            "cv_utility_ms": 217.048,
+            "execution_ms": 75.488,
+            "total_decision_adapt_ms": 330.492
+          },
+          "scratch_adapt_ms": 64.39,
+          "mean_inference_ms": 4.5816,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 188.87970833333335,
+            "always_preserve": -183.81470833333333,
+            "always_scratch": 188.87970833333335,
+            "always_adapt_p19c": 217.97695833333333,
+            "unconditional_transfer": 7.091938333333334
+          },
+          "losses": {
+            "decision_engine": 0.18884,
+            "always_scratch": 0.18884,
+            "always_adapt_p19c": 0.03895
+          }
+        },
+        "U3_noniso_bnd": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.62628,
+            "mean_shift": 0.85201,
+            "rho_dyn": 19.7018,
+            "f_compat": 0.0,
+            "rho_rew": 185.18812,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.91491,
+            "ADAPT": -0.60178,
+            "RECONSTRUCT": -0.11178,
+            "REJECT": -0.09178
+          },
+          "compute_ms": {
+            "diagnosis_ms": 55.996,
+            "cv_utility_ms": 196.328,
+            "execution_ms": 78.088,
+            "total_decision_adapt_ms": 330.412
+          },
+          "scratch_adapt_ms": 70.617,
+          "mean_inference_ms": 4.4698,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 197.94766166666668,
+            "always_preserve": -150.392705,
+            "always_scratch": 197.94766166666668,
+            "always_adapt_p19c": 213.43345000000002,
+            "unconditional_transfer": -2.383813333333334
+          },
+          "losses": {
+            "decision_engine": 0.15575,
+            "always_scratch": 0.15575,
+            "always_adapt_p19c": 0.06533
+          }
+        }
+      }
+    },
+    {
+      "seed": 9805,
+      "source_fit_ms": 790.447,
+      "wall_time_seed_s": 58.902,
+      "conditions": {
+        "C1_unchanged": {
+          "expected_decision": "PRESERVE",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision": "PRESERVE",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.78927,
+            "rho_dyn": 0.7939,
+            "f_compat": 1.0,
+            "rho_rew": 0.02148,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.00251,
+            "ADAPT": -0.01751,
+            "RECONSTRUCT": -0.06435,
+            "REJECT": -0.56435
+          },
+          "compute_ms": {
+            "diagnosis_ms": 28.152,
+            "cv_utility_ms": 230.745,
+            "execution_ms": 0.262,
+            "total_decision_adapt_ms": 259.16
+          },
+          "scratch_adapt_ms": 77.403,
+          "mean_inference_ms": 4.459,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 389.83448666666663,
+            "always_preserve": 389.83448666666663,
+            "always_scratch": 349.1949583333333,
+            "always_adapt_p19c": 357.28972,
+            "unconditional_transfer": 357.28972
+          },
+          "losses": {
+            "decision_engine": 0.00197,
+            "always_scratch": 0.04664,
+            "always_adapt_p19c": 0.05536
+          }
+        },
+        "C2_repr_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.61096,
+            "mean_shift": 0.92203,
+            "rho_dyn": 0.9214,
+            "f_compat": 1.0,
+            "rho_rew": 3.48289,
+            "rho_bnd": 0.0972
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.63821,
+            "ADAPT": -0.01043,
+            "RECONSTRUCT": -0.05766,
+            "REJECT": -0.55766
+          },
+          "compute_ms": {
+            "diagnosis_ms": 56.264,
+            "cv_utility_ms": 2788.488,
+            "execution_ms": 785.431,
+            "total_decision_adapt_ms": 3630.183
+          },
+          "scratch_adapt_ms": 71.566,
+          "mean_inference_ms": 4.8505,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 391.10427166666665,
+            "always_preserve": 241.9122166666667,
+            "always_scratch": 371.5124983333333,
+            "always_adapt_p19c": 391.10427166666665,
+            "unconditional_transfer": 391.5929116666666
+          },
+          "losses": {
+            "decision_engine": 0.00326,
+            "always_scratch": 0.01606,
+            "always_adapt_p19c": 0.00326
+          }
+        },
+        "C3_dyn_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.17779,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.82256,
+            "rho_dyn": 1.4331,
+            "f_compat": 0.75,
+            "rho_rew": 0.05029,
+            "rho_bnd": 0.0273
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.04644,
+            "ADAPT": -0.05319,
+            "RECONSTRUCT": -0.05148,
+            "REJECT": -0.55148
+          },
+          "compute_ms": {
+            "diagnosis_ms": 27.346,
+            "cv_utility_ms": 268.998,
+            "execution_ms": 79.461,
+            "total_decision_adapt_ms": 375.805
+          },
+          "scratch_adapt_ms": 74.008,
+          "mean_inference_ms": 4.7824,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 367.44917000000004,
+            "always_preserve": 364.136565,
+            "always_scratch": 367.44917000000004,
+            "always_adapt_p19c": 358.18825,
+            "unconditional_transfer": 358.18825
+          },
+          "losses": {
+            "decision_engine": 0.05623,
+            "always_scratch": 0.05623,
+            "always_adapt_p19c": 0.03614
+          }
+        },
+        "C4_rew_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.52236,
+            "rho_dyn": 0.5916,
+            "f_compat": 1.0,
+            "rho_rew": 115.41977,
+            "rho_bnd": 0.0151
+          },
+          "expected_utilities": {
+            "PRESERVE": -2.16056,
+            "ADAPT": -0.00799,
+            "RECONSTRUCT": -0.04547,
+            "REJECT": -0.54547
+          },
+          "compute_ms": {
+            "diagnosis_ms": 35.572,
+            "cv_utility_ms": 2331.889,
+            "execution_ms": 664.661,
+            "total_decision_adapt_ms": 3032.122
+          },
+          "scratch_adapt_ms": 80.591,
+          "mean_inference_ms": 4.6137,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 140.00311499999998,
+            "always_preserve": -343.65388,
+            "always_scratch": 134.96721333333332,
+            "always_adapt_p19c": 138.18216833333335,
+            "unconditional_transfer": 138.18216833333335
+          },
+          "losses": {
+            "decision_engine": 0.00129,
+            "always_scratch": 0.00983,
+            "always_adapt_p19c": 0.00166
+          }
+        },
+        "C5_bnd_only": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.9167,
+          "diagnosis": {
+            "repr_shift": false,
+            "dyn_shift": false,
+            "rew_shift": false,
+            "bnd_shift": true
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.54816,
+            "rho_dyn": 0.992,
+            "f_compat": 1.0,
+            "rho_rew": 0.02946,
+            "rho_bnd": 0.9389
+          },
+          "expected_utilities": {
+            "PRESERVE": -0.04092,
+            "ADAPT": -0.03807,
+            "RECONSTRUCT": -0.059,
+            "REJECT": -0.559
+          },
+          "compute_ms": {
+            "diagnosis_ms": 37.873,
+            "cv_utility_ms": 282.127,
+            "execution_ms": 27.253,
+            "total_decision_adapt_ms": 347.253
+          },
+          "scratch_adapt_ms": 72.242,
+          "mean_inference_ms": 4.9458,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 257.28724500000004,
+            "always_preserve": 241.85784000000004,
+            "always_scratch": 232.97315333333333,
+            "always_adapt_p19c": 234.449625,
+            "unconditional_transfer": 234.449625
+          },
+          "losses": {
+            "decision_engine": 0.00311,
+            "always_scratch": 0.01837,
+            "always_adapt_p19c": 0.01679
+          }
+        },
+        "C6_combined": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "ADAPT",
+          "transfer_accepted": true,
+          "escalation_flag": false,
+          "transfer_confidence": 0.98,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": true,
+            "bnd_shift": true
+          },
+          "invariants": {
+            "r_sub": 0.64195,
+            "mean_shift": 0.75721,
+            "rho_dyn": 3.3036,
+            "f_compat": 0.5,
+            "rho_rew": 79.10388,
+            "rho_bnd": 1.0226
+          },
+          "expected_utilities": {
+            "PRESERVE": -7.3714,
+            "ADAPT": -0.08414,
+            "RECONSTRUCT": -0.52151,
+            "REJECT": -1.02151
+          },
+          "compute_ms": {
+            "diagnosis_ms": 46.174,
+            "cv_utility_ms": 2640.937,
+            "execution_ms": 821.755,
+            "total_decision_adapt_ms": 3508.867
+          },
+          "scratch_adapt_ms": 86.524,
+          "mean_inference_ms": 4.204,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 235.61200666666664,
+            "always_preserve": 201.70257333333333,
+            "always_scratch": 151.45655666666667,
+            "always_adapt_p19c": 235.61200666666664,
+            "unconditional_transfer": 213.25493833333334
+          },
+          "losses": {
+            "decision_engine": 0.03324,
+            "always_scratch": 0.21456,
+            "always_adapt_p19c": 0.03324
+          }
+        },
+        "C7_non_isomorphic": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.68527,
+            "mean_shift": 0.60631,
+            "rho_dyn": 12.6955,
+            "f_compat": 0.25,
+            "rho_rew": 4748.93248,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.68674,
+            "ADAPT": -0.55228,
+            "RECONSTRUCT": -0.06228,
+            "REJECT": -0.04228
+          },
+          "compute_ms": {
+            "diagnosis_ms": 54.094,
+            "cv_utility_ms": 198.443,
+            "execution_ms": 72.373,
+            "total_decision_adapt_ms": 324.91
+          },
+          "scratch_adapt_ms": 65.434,
+          "mean_inference_ms": 4.6221,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 213.14692833333334,
+            "always_preserve": -79.41403166666667,
+            "always_scratch": 213.14692833333334,
+            "always_adapt_p19c": 213.14692833333334,
+            "unconditional_transfer": 207.61221666666665
+          },
+          "losses": {
+            "decision_engine": 0.0263,
+            "always_scratch": 0.0263,
+            "always_adapt_p19c": 0.05722
+          }
+        },
+        "C7b_reconstruct": {
+          "expected_decision": "RECONSTRUCT",
+          "expected_accept": false,
+          "true_signature": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.42483,
+            "rho_dyn": 21.7589,
+            "f_compat": 0.0,
+            "rho_rew": 45.86626,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.29816,
+            "ADAPT": -0.60515,
+            "RECONSTRUCT": -0.11515,
+            "REJECT": -0.61515
+          },
+          "compute_ms": {
+            "diagnosis_ms": 66.498,
+            "cv_utility_ms": 212.162,
+            "execution_ms": 66.503,
+            "total_decision_adapt_ms": 345.163
+          },
+          "scratch_adapt_ms": 78.653,
+          "mean_inference_ms": 4.151,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 213.85066833333335,
+            "always_preserve": -249.24366,
+            "always_scratch": 213.85066833333335,
+            "always_adapt_p19c": 213.85066833333335,
+            "unconditional_transfer": 213.85066833333335
+          },
+          "losses": {
+            "decision_engine": 0.01987,
+            "always_scratch": 0.01987,
+            "always_adapt_p19c": 0.02863
+          }
+        },
+        "U1_repr_rew_bnd": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.18919,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": true,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.62466,
+            "mean_shift": 0.86875,
+            "rho_dyn": 1.1977,
+            "f_compat": 0.5,
+            "rho_rew": 166.24731,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.57154,
+            "ADAPT": -0.36058,
+            "RECONSTRUCT": -0.12379,
+            "REJECT": -0.62379
+          },
+          "compute_ms": {
+            "diagnosis_ms": 65.821,
+            "cv_utility_ms": 1876.077,
+            "execution_ms": 76.007,
+            "total_decision_adapt_ms": 2017.904
+          },
+          "scratch_adapt_ms": 67.142,
+          "mean_inference_ms": 4.7942,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 75.14177333333333,
+            "always_preserve": -62.06346666666667,
+            "always_scratch": 75.14177333333333,
+            "always_adapt_p19c": 41.037060000000004,
+            "unconditional_transfer": 59.98782833333334
+          },
+          "losses": {
+            "decision_engine": 0.10679,
+            "always_scratch": 0.10679,
+            "always_adapt_p19c": 0.06975
+          }
+        },
+        "U2_dyn_rew": {
+          "expected_decision": "ADAPT",
+          "expected_accept": true,
+          "true_signature": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "decision": "RECONSTRUCT",
+          "transfer_accepted": false,
+          "escalation_flag": false,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.0,
+            "mean_shift": 0.52975,
+            "rho_dyn": 8.4561,
+            "f_compat": 0.0,
+            "rho_rew": 50.03912,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -2.72214,
+            "ADAPT": -0.52504,
+            "RECONSTRUCT": -0.03504,
+            "REJECT": -0.53504
+          },
+          "compute_ms": {
+            "diagnosis_ms": 46.823,
+            "cv_utility_ms": 183.652,
+            "execution_ms": 64.2,
+            "total_decision_adapt_ms": 294.675
+          },
+          "scratch_adapt_ms": 85.452,
+          "mean_inference_ms": 4.5617,
+          "heldout_transfer_better": true,
+          "scores": {
+            "decision_engine": 173.23856166666667,
+            "always_preserve": -184.69816833333334,
+            "always_scratch": 173.23856166666667,
+            "always_adapt_p19c": 222.81406000000004,
+            "unconditional_transfer": 220.15917833333336
+          },
+          "losses": {
+            "decision_engine": 0.04252,
+            "always_scratch": 0.04252,
+            "always_adapt_p19c": 0.03454
+          }
+        },
+        "U3_noniso_bnd": {
+          "expected_decision": "REJECT",
+          "expected_accept": false,
+          "true_signature": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "decision": "REJECT",
+          "transfer_accepted": false,
+          "escalation_flag": true,
+          "transfer_confidence": 0.02,
+          "diagnosis": {
+            "repr_shift": true,
+            "dyn_shift": true,
+            "rew_shift": false,
+            "bnd_shift": false
+          },
+          "invariants": {
+            "r_sub": 0.53448,
+            "mean_shift": 0.87627,
+            "rho_dyn": 24.3247,
+            "f_compat": 0.0,
+            "rho_rew": 1336.38024,
+            "rho_bnd": 0.0
+          },
+          "expected_utilities": {
+            "PRESERVE": -1.83688,
+            "ADAPT": -0.68033,
+            "RECONSTRUCT": -0.19033,
+            "REJECT": -0.17033
+          },
+          "compute_ms": {
+            "diagnosis_ms": 57.334,
+            "cv_utility_ms": 205.333,
+            "execution_ms": 73.026,
+            "total_decision_adapt_ms": 335.692
+          },
+          "scratch_adapt_ms": 65.19,
+          "mean_inference_ms": 4.7708,
+          "heldout_transfer_better": false,
+          "scores": {
+            "decision_engine": 218.0431,
+            "always_preserve": -150.70788166666665,
+            "always_scratch": 218.0431,
+            "always_adapt_p19c": 218.0431,
+            "unconditional_transfer": 29.19293666666667
+          },
+          "losses": {
+            "decision_engine": 0.0569,
+            "always_scratch": 0.0569,
+            "always_adapt_p19c": 0.06835
+          }
+        }
+      }
+    }
+  ]
+}

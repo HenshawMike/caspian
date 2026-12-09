@@ -1,0 +1,1620 @@
+{
+  "synthetic_seeds_used": [
+    19901,
+    19902,
+    19903,
+    19904,
+    19905,
+    19906,
+    19907,
+    19908,
+    19909,
+    19910,
+    19911,
+    19912,
+    19913,
+    19914,
+    19915,
+    19916,
+    19917,
+    19918,
+    19919,
+    19920
+  ],
+  "confirmatory_seeds_touched": 0,
+  "cpu_count": 4,
+  "observed_stage4_total_wall_s": 4112.48,
+  "projected_total_1w_s": 5887.7,
+  "projected_total_4w_ideal_s": 1471.9,
+  "arm_projections": {
+    "arm1_cluster_a": {
+      "n_jobs": 30,
+      "per_job_wall_s": 26.274,
+      "projected_1w_s": 788.2,
+      "projected_4w_ideal_s": 197.1
+    },
+    "arm1_cluster_c_alt": {
+      "n_jobs": 30,
+      "per_job_wall_s": 23.474,
+      "projected_1w_s": 704.2,
+      "projected_4w_ideal_s": 176.1
+    },
+    "arm2_geometry": {
+      "n_jobs": 100,
+      "per_job_wall_s": 9.639,
+      "projected_1w_s": 963.9,
+      "projected_4w_ideal_s": 241.0
+    },
+    "arm3_calibration": {
+      "n_jobs": 140,
+      "per_job_wall_s": 8.559,
+      "projected_1w_s": 1198.2,
+      "projected_4w_ideal_s": 299.6
+    },
+    "arm4_hard_safety": {
+      "n_jobs": 450,
+      "per_job_wall_s": 2.202,
+      "projected_1w_s": 990.8,
+      "projected_4w_ideal_s": 247.7
+    },
+    "arm5_utility": {
+      "n_jobs": 60,
+      "per_job_wall_s": 19.848,
+      "projected_1w_s": 1190.9,
+      "projected_4w_ideal_s": 297.7
+    },
+    "arm6_stress": {
+      "n_jobs": 50,
+      "per_job_wall_s": 1.03,
+      "projected_1w_s": 51.5,
+      "projected_4w_ideal_s": 12.9
+    }
+  },
+  "blas_thread_contention_test": {
+    "default_blas_4workers_wall_s": 6.6832,
+    "pinned_1thread_4workers_wall_s": 6.1559,
+    "speedup_ratio": 1.086
+  },
+  "profiles": {
+    "arm1_cluster_a": {
+      "wall_s": 26.2742,
+      "cpu_s": 56.7933,
+      "cpu_util_ratio": 2.162,
+      "peak_mem_mb": 5.028,
+      "top_cumtime": [
+        {
+          "func": "phase19h_stage4_confirmatory.py:286:_worker_arm1_nested",
+          "ncalls": 1,
+          "tottime": 0.0067,
+          "cumtime": 41.1229,
+          "pct_prof": 100.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1255:run_iterative_probabilistic_inference",
+          "ncalls": 30,
+          "tottime": 0.0101,
+          "cumtime": 34.8691,
+          "pct_prof": 85.0
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 269,
+          "tottime": 2.2442,
+          "cumtime": 21.0833,
+          "pct_prof": 51.4
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 136098,
+          "tottime": 3.5974,
+          "cumtime": 19.2253,
+          "pct_prof": 46.9
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1152:weighted_alignment_m_step",
+          "ncalls": 60,
+          "tottime": 0.4474,
+          "cumtime": 17.7229,
+          "pct_prof": 43.2
+        },
+        {
+          "func": "_decomp_cholesky.py:125:cho_factor",
+          "ncalls": 136098,
+          "tottime": 0.6057,
+          "cumtime": 8.0575,
+          "pct_prof": 19.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 66120,
+          "tottime": 1.6301,
+          "cumtime": 7.5175,
+          "pct_prof": 18.3
+        },
+        {
+          "func": "probabilistic_diagnostics.py:562:evaluate_probabilistic_compatibility",
+          "ncalls": 90,
+          "tottime": 0.0348,
+          "cumtime": 7.0395,
+          "pct_prof": 17.2
+        },
+        {
+          "func": "_decomp_cholesky.py:222:cho_solve",
+          "ncalls": 112946,
+          "tottime": 0.2916,
+          "cumtime": 6.6937,
+          "pct_prof": 16.3
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 112946,
+          "tottime": 2.1937,
+          "cumtime": 6.4021,
+          "pct_prof": 15.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:217:compute_predictive_covariance",
+          "ncalls": 539,
+          "tottime": 0.5439,
+          "cumtime": 6.355,
+          "pct_prof": 15.5
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 136458,
+          "tottime": 3.2011,
+          "cumtime": 5.8998,
+          "pct_prof": 14.4
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 120,
+          "tottime": 1.6478,
+          "cumtime": 5.3713,
+          "pct_prof": 13.1
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 136098,
+          "tottime": 1.1083,
+          "cumtime": 5.329,
+          "pct_prof": 13.0
+        },
+        {
+          "func": "uncertainty_adequacy.py:82:estimate_shared_source_alignment_uncertainty",
+          "ncalls": 60,
+          "tottime": 0.9853,
+          "cumtime": 4.1942,
+          "pct_prof": 10.2
+        }
+      ],
+      "top_selftime": [
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 136098,
+          "tottime": 3.5974,
+          "cumtime": 19.2253,
+          "pct_prof": 8.8
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 136458,
+          "tottime": 3.2011,
+          "cumtime": 5.8998,
+          "pct_prof": 7.8
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 269,
+          "tottime": 2.2442,
+          "cumtime": 21.0833,
+          "pct_prof": 5.5
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 112946,
+          "tottime": 2.1937,
+          "cumtime": 6.4021,
+          "pct_prof": 5.3
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 120,
+          "tottime": 1.6478,
+          "cumtime": 5.3713,
+          "pct_prof": 4.0
+        },
+        {
+          "func": "_decomp_cholesky.py:271:_cho_solve",
+          "ncalls": 112946,
+          "tottime": 1.6447,
+          "cumtime": 2.1514,
+          "pct_prof": 4.0
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 66120,
+          "tottime": 1.6301,
+          "cumtime": 7.5175,
+          "pct_prof": 4.0
+        },
+        {
+          "func": "_shape_base_impl.py:1157:tile",
+          "ncalls": 136128,
+          "tottime": 1.3247,
+          "cumtime": 2.0827,
+          "pct_prof": 3.2
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 136098,
+          "tottime": 1.1083,
+          "cumtime": 5.329,
+          "pct_prof": 2.7
+        },
+        {
+          "func": "uncertainty_adequacy.py:82:estimate_shared_source_alignment_uncertainty",
+          "ncalls": 60,
+          "tottime": 0.9853,
+          "cumtime": 4.1942,
+          "pct_prof": 2.4
+        },
+        {
+          "func": "~:0:<built-in method numpy.array>",
+          "ncalls": 449321,
+          "tottime": 0.9106,
+          "cumtime": 1.1499,
+          "pct_prof": 2.2
+        },
+        {
+          "func": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+          "ncalls": 290892,
+          "tottime": 0.8818,
+          "cumtime": 0.8818,
+          "pct_prof": 2.1
+        },
+        {
+          "func": "blas.py:289:find_best_blas_type",
+          "ncalls": 136098,
+          "tottime": 0.8401,
+          "cumtime": 1.0545,
+          "pct_prof": 2.0
+        },
+        {
+          "func": "_util.py:364:_asarray_validated",
+          "ncalls": 136098,
+          "tottime": 0.6368,
+          "cumtime": 1.4211,
+          "pct_prof": 1.6
+        },
+        {
+          "func": "_decomp_cholesky.py:125:cho_factor",
+          "ncalls": 136098,
+          "tottime": 0.6057,
+          "cumtime": 8.0575,
+          "pct_prof": 1.5
+        }
+      ]
+    },
+    "arm1_cluster_c_alt": {
+      "wall_s": 23.4742,
+      "cpu_s": 53.0636,
+      "cpu_util_ratio": 2.261,
+      "peak_mem_mb": null,
+      "top_cumtime": [
+        {
+          "func": "phase19h_stage4_confirmatory.py:286:_worker_arm1_nested",
+          "ncalls": 1,
+          "tottime": 0.0071,
+          "cumtime": 38.4317,
+          "pct_prof": 100.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1255:run_iterative_probabilistic_inference",
+          "ncalls": 30,
+          "tottime": 0.0095,
+          "cumtime": 31.785,
+          "pct_prof": 82.9
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 256,
+          "tottime": 1.9825,
+          "cumtime": 18.7667,
+          "pct_prof": 48.9
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 132264,
+          "tottime": 3.3129,
+          "cumtime": 17.651,
+          "pct_prof": 46.0
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1152:weighted_alignment_m_step",
+          "ncalls": 60,
+          "tottime": 0.4328,
+          "cumtime": 15.5757,
+          "pct_prof": 40.6
+        },
+        {
+          "func": "_decomp_cholesky.py:125:cho_factor",
+          "ncalls": 132264,
+          "tottime": 0.5567,
+          "cumtime": 7.3849,
+          "pct_prof": 19.3
+        },
+        {
+          "func": "probabilistic_diagnostics.py:562:evaluate_probabilistic_compatibility",
+          "ncalls": 90,
+          "tottime": 0.0349,
+          "cumtime": 6.8385,
+          "pct_prof": 17.8
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 62400,
+          "tottime": 1.4461,
+          "cumtime": 6.7044,
+          "pct_prof": 17.5
+        },
+        {
+          "func": "_decomp_cholesky.py:222:cho_solve",
+          "ncalls": 113122,
+          "tottime": 0.2925,
+          "cumtime": 6.319,
+          "pct_prof": 16.5
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 113122,
+          "tottime": 2.0697,
+          "cumtime": 6.0265,
+          "pct_prof": 15.7
+        },
+        {
+          "func": "probabilistic_diagnostics.py:217:compute_predictive_covariance",
+          "ncalls": 526,
+          "tottime": 0.4963,
+          "cumtime": 5.7829,
+          "pct_prof": 15.1
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 132624,
+          "tottime": 2.948,
+          "cumtime": 5.4396,
+          "pct_prof": 14.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 120,
+          "tottime": 1.6227,
+          "cumtime": 5.2916,
+          "pct_prof": 13.8
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 132264,
+          "tottime": 1.0138,
+          "cumtime": 4.9008,
+          "pct_prof": 12.8
+        },
+        {
+          "func": "uncertainty_adequacy.py:82:estimate_shared_source_alignment_uncertainty",
+          "ncalls": 60,
+          "tottime": 1.0501,
+          "cumtime": 4.5676,
+          "pct_prof": 11.9
+        }
+      ],
+      "top_selftime": [
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 132264,
+          "tottime": 3.3129,
+          "cumtime": 17.651,
+          "pct_prof": 8.6
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 132624,
+          "tottime": 2.948,
+          "cumtime": 5.4396,
+          "pct_prof": 7.7
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 113122,
+          "tottime": 2.0697,
+          "cumtime": 6.0265,
+          "pct_prof": 5.4
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 256,
+          "tottime": 1.9825,
+          "cumtime": 18.7667,
+          "pct_prof": 5.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 120,
+          "tottime": 1.6227,
+          "cumtime": 5.2916,
+          "pct_prof": 4.2
+        },
+        {
+          "func": "_decomp_cholesky.py:271:_cho_solve",
+          "ncalls": 113122,
+          "tottime": 1.5512,
+          "cumtime": 2.0183,
+          "pct_prof": 4.0
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 62400,
+          "tottime": 1.4461,
+          "cumtime": 6.7044,
+          "pct_prof": 3.8
+        },
+        {
+          "func": "_shape_base_impl.py:1157:tile",
+          "ncalls": 132294,
+          "tottime": 1.209,
+          "cumtime": 1.8906,
+          "pct_prof": 3.2
+        },
+        {
+          "func": "uncertainty_adequacy.py:82:estimate_shared_source_alignment_uncertainty",
+          "ncalls": 60,
+          "tottime": 1.0501,
+          "cumtime": 4.5676,
+          "pct_prof": 2.7
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 132264,
+          "tottime": 1.0138,
+          "cumtime": 4.9008,
+          "pct_prof": 2.6
+        },
+        {
+          "func": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+          "ncalls": 279554,
+          "tottime": 0.8058,
+          "cumtime": 0.8058,
+          "pct_prof": 2.1
+        },
+        {
+          "func": "~:0:<built-in method numpy.array>",
+          "ncalls": 448615,
+          "tottime": 0.8052,
+          "cumtime": 1.0261,
+          "pct_prof": 2.1
+        },
+        {
+          "func": "blas.py:289:find_best_blas_type",
+          "ncalls": 132264,
+          "tottime": 0.7763,
+          "cumtime": 0.9719,
+          "pct_prof": 2.0
+        },
+        {
+          "func": "world_model.py:467:_align_source_dynamics_procrustes",
+          "ncalls": 30,
+          "tottime": 0.5989,
+          "cumtime": 1.0753,
+          "pct_prof": 1.6
+        },
+        {
+          "func": "_util.py:364:_asarray_validated",
+          "ncalls": 132264,
+          "tottime": 0.5778,
+          "cumtime": 1.2915,
+          "pct_prof": 1.5
+        }
+      ]
+    },
+    "arm2_geometry": {
+      "wall_s": 9.639,
+      "cpu_s": 16.8501,
+      "cpu_util_ratio": 1.748,
+      "peak_mem_mb": 5.028,
+      "top_cumtime": [
+        {
+          "func": "phase19h_stage4_confirmatory.py:379:_worker_core_seed",
+          "ncalls": 1,
+          "tottime": 0.0033,
+          "cumtime": 16.027,
+          "pct_prof": 100.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1255:run_iterative_probabilistic_inference",
+          "ncalls": 30,
+          "tottime": 0.0064,
+          "cumtime": 13.131,
+          "pct_prof": 82.1
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 59945,
+          "tottime": 1.4578,
+          "cumtime": 7.5966,
+          "pct_prof": 47.5
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 105,
+          "tottime": 0.7859,
+          "cumtime": 7.2747,
+          "pct_prof": 45.5
+        },
+        {
+          "func": "probabilistic_diagnostics.py:562:evaluate_probabilistic_compatibility",
+          "ncalls": 78,
+          "tottime": 0.0274,
+          "cumtime": 3.6797,
+          "pct_prof": 23.0
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1152:weighted_alignment_m_step",
+          "ncalls": 18,
+          "tottime": 0.1079,
+          "cumtime": 3.6056,
+          "pct_prof": 22.6
+        },
+        {
+          "func": "_decomp_cholesky.py:125:cho_factor",
+          "ncalls": 59944,
+          "tottime": 0.2391,
+          "cumtime": 3.1794,
+          "pct_prof": 19.9
+        },
+        {
+          "func": "probabilistic_diagnostics.py:217:compute_predictive_covariance",
+          "ncalls": 266,
+          "tottime": 0.2422,
+          "cumtime": 2.7499,
+          "pct_prof": 17.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 25080,
+          "tottime": 0.5762,
+          "cumtime": 2.6012,
+          "pct_prof": 16.3
+        },
+        {
+          "func": "_decomp_cholesky.py:222:cho_solve",
+          "ncalls": 41780,
+          "tottime": 0.1026,
+          "cumtime": 2.3623,
+          "pct_prof": 14.8
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 60053,
+          "tottime": 1.2275,
+          "cumtime": 2.2966,
+          "pct_prof": 14.4
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 41780,
+          "tottime": 0.7721,
+          "cumtime": 2.2597,
+          "pct_prof": 14.1
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 59944,
+          "tottime": 0.4344,
+          "cumtime": 2.1104,
+          "pct_prof": 13.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 108,
+          "tottime": 0.591,
+          "cumtime": 1.9661,
+          "pct_prof": 12.3
+        },
+        {
+          "func": "probabilistic_diagnostics.py:171:cholesky_mahalanobis_sq",
+          "ncalls": 510,
+          "tottime": 0.123,
+          "cumtime": 1.6167,
+          "pct_prof": 10.1
+        }
+      ],
+      "top_selftime": [
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 59945,
+          "tottime": 1.4578,
+          "cumtime": 7.5966,
+          "pct_prof": 9.1
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 60053,
+          "tottime": 1.2275,
+          "cumtime": 2.2966,
+          "pct_prof": 7.7
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 105,
+          "tottime": 0.7859,
+          "cumtime": 7.2747,
+          "pct_prof": 4.9
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 41780,
+          "tottime": 0.7721,
+          "cumtime": 2.2597,
+          "pct_prof": 4.8
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 108,
+          "tottime": 0.591,
+          "cumtime": 1.9661,
+          "pct_prof": 3.7
+        },
+        {
+          "func": "_decomp_cholesky.py:271:_cho_solve",
+          "ncalls": 41780,
+          "tottime": 0.5894,
+          "cumtime": 0.7635,
+          "pct_prof": 3.7
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 25080,
+          "tottime": 0.5762,
+          "cumtime": 2.6012,
+          "pct_prof": 3.6
+        },
+        {
+          "func": "_shape_base_impl.py:1157:tile",
+          "ncalls": 59974,
+          "tottime": 0.5107,
+          "cumtime": 0.8149,
+          "pct_prof": 3.2
+        },
+        {
+          "func": "_linalg.py:1513:eigh",
+          "ncalls": 112,
+          "tottime": 0.4662,
+          "cumtime": 0.4684,
+          "pct_prof": 2.9
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 59944,
+          "tottime": 0.4344,
+          "cumtime": 2.1104,
+          "pct_prof": 2.7
+        },
+        {
+          "func": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+          "ncalls": 125380,
+          "tottime": 0.3465,
+          "cumtime": 0.3465,
+          "pct_prof": 2.2
+        },
+        {
+          "func": "~:0:<built-in method numpy.array>",
+          "ncalls": 171019,
+          "tottime": 0.3365,
+          "cumtime": 0.4185,
+          "pct_prof": 2.1
+        },
+        {
+          "func": "blas.py:289:find_best_blas_type",
+          "ncalls": 59944,
+          "tottime": 0.3245,
+          "cumtime": 0.4053,
+          "pct_prof": 2.0
+        },
+        {
+          "func": "_util.py:364:_asarray_validated",
+          "ncalls": 59944,
+          "tottime": 0.2501,
+          "cumtime": 0.5718,
+          "pct_prof": 1.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:217:compute_predictive_covariance",
+          "ncalls": 266,
+          "tottime": 0.2422,
+          "cumtime": 2.7499,
+          "pct_prof": 1.5
+        }
+      ]
+    },
+    "arm3_calibration": {
+      "wall_s": 8.5587,
+      "cpu_s": 14.991,
+      "cpu_util_ratio": 1.752,
+      "peak_mem_mb": null,
+      "top_cumtime": [
+        {
+          "func": "phase19h_stage4_confirmatory.py:379:_worker_core_seed",
+          "ncalls": 1,
+          "tottime": 0.003,
+          "cumtime": 13.7508,
+          "pct_prof": 100.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1255:run_iterative_probabilistic_inference",
+          "ncalls": 26,
+          "tottime": 0.0055,
+          "cumtime": 10.9744,
+          "pct_prof": 80.0
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 52417,
+          "tottime": 1.2097,
+          "cumtime": 6.415,
+          "pct_prof": 46.8
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 93,
+          "tottime": 0.6287,
+          "cumtime": 5.9515,
+          "pct_prof": 43.4
+        },
+        {
+          "func": "probabilistic_diagnostics.py:562:evaluate_probabilistic_compatibility",
+          "ncalls": 66,
+          "tottime": 0.0231,
+          "cumtime": 3.1359,
+          "pct_prof": 22.9
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1152:weighted_alignment_m_step",
+          "ncalls": 16,
+          "tottime": 0.0957,
+          "cumtime": 3.0135,
+          "pct_prof": 22.0
+        },
+        {
+          "func": "_decomp_cholesky.py:125:cho_factor",
+          "ncalls": 52416,
+          "tottime": 0.2048,
+          "cumtime": 2.6949,
+          "pct_prof": 19.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:217:compute_predictive_covariance",
+          "ncalls": 236,
+          "tottime": 0.208,
+          "cumtime": 2.3526,
+          "pct_prof": 17.1
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 21720,
+          "tottime": 0.4563,
+          "cumtime": 2.1274,
+          "pct_prof": 15.5
+        },
+        {
+          "func": "_decomp_cholesky.py:222:cho_solve",
+          "ncalls": 36580,
+          "tottime": 0.0885,
+          "cumtime": 2.0013,
+          "pct_prof": 14.6
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 52521,
+          "tottime": 1.0444,
+          "cumtime": 1.9558,
+          "pct_prof": 14.3
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 36580,
+          "tottime": 0.66,
+          "cumtime": 1.9128,
+          "pct_prof": 13.9
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 52416,
+          "tottime": 0.3692,
+          "cumtime": 1.7815,
+          "pct_prof": 13.0
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 92,
+          "tottime": 0.5315,
+          "cumtime": 1.7367,
+          "pct_prof": 12.7
+        },
+        {
+          "func": "probabilistic_diagnostics.py:171:cholesky_mahalanobis_sq",
+          "ncalls": 426,
+          "tottime": 0.1049,
+          "cumtime": 1.4002,
+          "pct_prof": 10.2
+        }
+      ],
+      "top_selftime": [
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 52417,
+          "tottime": 1.2097,
+          "cumtime": 6.415,
+          "pct_prof": 8.8
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 52521,
+          "tottime": 1.0444,
+          "cumtime": 1.9558,
+          "pct_prof": 7.6
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 36580,
+          "tottime": 0.66,
+          "cumtime": 1.9128,
+          "pct_prof": 4.8
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 93,
+          "tottime": 0.6287,
+          "cumtime": 5.9515,
+          "pct_prof": 4.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 92,
+          "tottime": 0.5315,
+          "cumtime": 1.7367,
+          "pct_prof": 3.9
+        },
+        {
+          "func": "_decomp_cholesky.py:271:_cho_solve",
+          "ncalls": 36580,
+          "tottime": 0.4905,
+          "cumtime": 0.6395,
+          "pct_prof": 3.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 21720,
+          "tottime": 0.4563,
+          "cumtime": 2.1274,
+          "pct_prof": 3.3
+        },
+        {
+          "func": "_shape_base_impl.py:1157:tile",
+          "ncalls": 52442,
+          "tottime": 0.4432,
+          "cumtime": 0.6957,
+          "pct_prof": 3.2
+        },
+        {
+          "func": "_linalg.py:1513:eigh",
+          "ncalls": 112,
+          "tottime": 0.4425,
+          "cumtime": 0.4446,
+          "pct_prof": 3.2
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 52416,
+          "tottime": 0.3692,
+          "cumtime": 1.7815,
+          "pct_prof": 2.7
+        },
+        {
+          "func": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+          "ncalls": 109727,
+          "tottime": 0.2912,
+          "cumtime": 0.2912,
+          "pct_prof": 2.1
+        },
+        {
+          "func": "~:0:<built-in method numpy.array>",
+          "ncalls": 150458,
+          "tottime": 0.2795,
+          "cumtime": 0.3488,
+          "pct_prof": 2.0
+        },
+        {
+          "func": "blas.py:289:find_best_blas_type",
+          "ncalls": 52416,
+          "tottime": 0.279,
+          "cumtime": 0.3484,
+          "pct_prof": 2.0
+        },
+        {
+          "func": "world_model.py:467:_align_source_dynamics_procrustes",
+          "ncalls": 12,
+          "tottime": 0.2269,
+          "cumtime": 0.4135,
+          "pct_prof": 1.7
+        },
+        {
+          "func": "_util.py:364:_asarray_validated",
+          "ncalls": 52416,
+          "tottime": 0.2155,
+          "cumtime": 0.4766,
+          "pct_prof": 1.6
+        }
+      ]
+    },
+    "arm4_hard_safety": {
+      "wall_s": 2.2017,
+      "cpu_s": 2.1904,
+      "cpu_util_ratio": 0.995,
+      "peak_mem_mb": 5.029,
+      "top_cumtime": [
+        {
+          "func": "phase19h_stage4_confirmatory.py:452:_worker_arm4_safety",
+          "ncalls": 1,
+          "tottime": 0.0006,
+          "cumtime": 2.9712,
+          "pct_prof": 100.1
+        },
+        {
+          "func": "world_model.py:856:observe_transitions",
+          "ncalls": 9,
+          "tottime": 0.008,
+          "cumtime": 1.6456,
+          "pct_prof": 55.4
+        },
+        {
+          "func": "transfer_decision.py:154:diagnose_and_execute",
+          "ncalls": 2,
+          "tottime": 0.001,
+          "cumtime": 1.5166,
+          "pct_prof": 51.1
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1255:run_iterative_probabilistic_inference",
+          "ncalls": 4,
+          "tottime": 0.0005,
+          "cumtime": 0.9106,
+          "pct_prof": 30.7
+        },
+        {
+          "func": "transfer_v3.py:206:fit_source",
+          "ncalls": 9,
+          "tottime": 0.0016,
+          "cumtime": 0.9093,
+          "pct_prof": 30.6
+        },
+        {
+          "func": "caspian_ops_agent.py:60:ingest_operational_log",
+          "ncalls": 1,
+          "tottime": 0.0,
+          "cumtime": 0.7988,
+          "pct_prof": 26.9
+        },
+        {
+          "func": "transfer_v3.py:171:_kurtosis_unmix_ortho",
+          "ncalls": 9,
+          "tottime": 0.4287,
+          "cumtime": 0.7881,
+          "pct_prof": 26.6
+        },
+        {
+          "func": "_linalg.py:1513:eigh",
+          "ncalls": 430,
+          "tottime": 0.5366,
+          "cumtime": 0.5441,
+          "pct_prof": 18.3
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 4342,
+          "tottime": 0.0948,
+          "cumtime": 0.5051,
+          "pct_prof": 17.0
+        },
+        {
+          "func": "world_model.py:247:_eb_linear_posterior",
+          "ncalls": 205,
+          "tottime": 0.0381,
+          "cumtime": 0.4798,
+          "pct_prof": 16.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 6,
+          "tottime": 0.0452,
+          "cumtime": 0.4292,
+          "pct_prof": 14.5
+        },
+        {
+          "func": "_linalg.py:1666:svd",
+          "ncalls": 10022,
+          "tottime": 0.2547,
+          "cumtime": 0.4026,
+          "pct_prof": 13.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 8,
+          "tottime": 0.0995,
+          "cumtime": 0.3279,
+          "pct_prof": 11.0
+        },
+        {
+          "func": "memory.py:118:observe_world",
+          "ncalls": 1,
+          "tottime": 0.0004,
+          "cumtime": 0.3007,
+          "pct_prof": 10.1
+        },
+        {
+          "func": "probabilistic_diagnostics.py:562:evaluate_probabilistic_compatibility",
+          "ncalls": 4,
+          "tottime": 0.0014,
+          "cumtime": 0.2766,
+          "pct_prof": 9.3
+        }
+      ],
+      "top_selftime": [
+        {
+          "func": "_linalg.py:1513:eigh",
+          "ncalls": 430,
+          "tottime": 0.5366,
+          "cumtime": 0.5441,
+          "pct_prof": 18.1
+        },
+        {
+          "func": "transfer_v3.py:171:_kurtosis_unmix_ortho",
+          "ncalls": 9,
+          "tottime": 0.4287,
+          "cumtime": 0.7881,
+          "pct_prof": 14.4
+        },
+        {
+          "func": "_linalg.py:1666:svd",
+          "ncalls": 10022,
+          "tottime": 0.2547,
+          "cumtime": 0.4026,
+          "pct_prof": 8.6
+        },
+        {
+          "func": "world_model.py:467:_align_source_dynamics_procrustes",
+          "ncalls": 6,
+          "tottime": 0.1109,
+          "cumtime": 0.2033,
+          "pct_prof": 3.7
+        },
+        {
+          "func": "probabilistic_diagnostics.py:367:estimate_alignment_uncertainty",
+          "ncalls": 8,
+          "tottime": 0.0995,
+          "cumtime": 0.3279,
+          "pct_prof": 3.4
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 4342,
+          "tottime": 0.0948,
+          "cumtime": 0.5051,
+          "pct_prof": 3.2
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 4362,
+          "tottime": 0.0845,
+          "cumtime": 0.1557,
+          "pct_prof": 2.8
+        },
+        {
+          "func": "world_model.py:293:_fit_orthogonal_box_boundary",
+          "ncalls": 3,
+          "tottime": 0.073,
+          "cumtime": 0.1484,
+          "pct_prof": 2.5
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 2866,
+          "tottime": 0.049,
+          "cumtime": 0.1431,
+          "pct_prof": 1.7
+        },
+        {
+          "func": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+          "ncalls": 17016,
+          "tottime": 0.0472,
+          "cumtime": 0.0472,
+          "pct_prof": 1.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 6,
+          "tottime": 0.0452,
+          "cumtime": 0.4292,
+          "pct_prof": 1.5
+        },
+        {
+          "func": "world_model.py:247:_eb_linear_posterior",
+          "ncalls": 205,
+          "tottime": 0.0381,
+          "cumtime": 0.4798,
+          "pct_prof": 1.3
+        },
+        {
+          "func": "_decomp_cholesky.py:271:_cho_solve",
+          "ncalls": 2866,
+          "tottime": 0.0376,
+          "cumtime": 0.0487,
+          "pct_prof": 1.3
+        },
+        {
+          "func": "_shape_base_impl.py:1157:tile",
+          "ncalls": 4357,
+          "tottime": 0.0345,
+          "cumtime": 0.0547,
+          "pct_prof": 1.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 1680,
+          "tottime": 0.0333,
+          "cumtime": 0.1533,
+          "pct_prof": 1.1
+        }
+      ]
+    },
+    "arm5_utility": {
+      "wall_s": 19.8478,
+      "cpu_s": 23.2729,
+      "cpu_util_ratio": 1.173,
+      "peak_mem_mb": 5.028,
+      "top_cumtime": [
+        {
+          "func": "phase19h_stage4_confirmatory.py:379:_worker_core_seed",
+          "ncalls": 1,
+          "tottime": 0.0022,
+          "cumtime": 23.1941,
+          "pct_prof": 100.1
+        },
+        {
+          "func": "phase19d_experiments.py:171:_eval_wm_episodes",
+          "ncalls": 16,
+          "tottime": 0.0002,
+          "cumtime": 10.1167,
+          "pct_prof": 43.6
+        },
+        {
+          "func": "phase19b_experiments.py:278:_eval_cluster_episodes",
+          "ncalls": 16,
+          "tottime": 0.001,
+          "cumtime": 10.1148,
+          "pct_prof": 43.6
+        },
+        {
+          "func": "phase19_experiments.py:65:run_ops_episode",
+          "ncalls": 96,
+          "tottime": 0.0173,
+          "cumtime": 10.1119,
+          "pct_prof": 43.6
+        },
+        {
+          "func": "phase19d_experiments.py:177:_pol",
+          "ncalls": 1920,
+          "tottime": 0.0129,
+          "cumtime": 9.9458,
+          "pct_prof": 42.9
+        },
+        {
+          "func": "planner.py:49:plan_action",
+          "ncalls": 1920,
+          "tottime": 0.115,
+          "cumtime": 9.9296,
+          "pct_prof": 42.8
+        },
+        {
+          "func": "world_model.py:1235:rollout_latent",
+          "ncalls": 1920,
+          "tottime": 0.2099,
+          "cumtime": 9.6297,
+          "pct_prof": 41.5
+        },
+        {
+          "func": "world_model.py:1151:predict_step_latent",
+          "ncalls": 5820,
+          "tottime": 3.285,
+          "cumtime": 8.915,
+          "pct_prof": 38.5
+        },
+        {
+          "func": "transfer_decision.py:154:diagnose_and_execute",
+          "ncalls": 8,
+          "tottime": 0.0041,
+          "cumtime": 8.91,
+          "pct_prof": 38.4
+        },
+        {
+          "func": "world_model.py:856:observe_transitions",
+          "ncalls": 40,
+          "tottime": 0.0241,
+          "cumtime": 8.0307,
+          "pct_prof": 34.6
+        },
+        {
+          "func": "transfer_decision.py:573:_fit_adapted_model",
+          "ncalls": 16,
+          "tottime": 0.0011,
+          "cumtime": 4.5281,
+          "pct_prof": 19.5
+        },
+        {
+          "func": "memory.py:118:observe_world",
+          "ncalls": 5,
+          "tottime": 0.0007,
+          "cumtime": 4.3839,
+          "pct_prof": 18.9
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1255:run_iterative_probabilistic_inference",
+          "ncalls": 18,
+          "tottime": 0.0034,
+          "cumtime": 3.9256,
+          "pct_prof": 16.9
+        },
+        {
+          "func": "transfer_v3.py:335:adapt_few_shot",
+          "ncalls": 4,
+          "tottime": 0.0002,
+          "cumtime": 3.7606,
+          "pct_prof": 16.2
+        },
+        {
+          "func": "transfer_v3.py:267:_align_canonical",
+          "ncalls": 4,
+          "tottime": 1.856,
+          "cumtime": 3.7502,
+          "pct_prof": 16.2
+        }
+      ],
+      "top_selftime": [
+        {
+          "func": "world_model.py:1151:predict_step_latent",
+          "ncalls": 5820,
+          "tottime": 3.285,
+          "cumtime": 8.915,
+          "pct_prof": 14.2
+        },
+        {
+          "func": "~:0:<built-in method numpy._core._multiarray_umath.c_einsum>",
+          "ncalls": 190285,
+          "tottime": 2.8209,
+          "cumtime": 2.8209,
+          "pct_prof": 12.2
+        },
+        {
+          "func": "transfer_v3.py:267:_align_canonical",
+          "ncalls": 4,
+          "tottime": 1.856,
+          "cumtime": 3.7502,
+          "pct_prof": 8.0
+        },
+        {
+          "func": "transfer_v3.py:171:_kurtosis_unmix_ortho",
+          "ncalls": 40,
+          "tottime": 1.5309,
+          "cumtime": 3.0748,
+          "pct_prof": 6.6
+        },
+        {
+          "func": "_linalg.py:1666:svd",
+          "ncalls": 55102,
+          "tottime": 1.4733,
+          "cumtime": 2.3193,
+          "pct_prof": 6.4
+        },
+        {
+          "func": "world_model.py:1124:_consequence_and_grad",
+          "ncalls": 5820,
+          "tottime": 0.6471,
+          "cumtime": 1.9005,
+          "pct_prof": 2.8
+        },
+        {
+          "func": "_linalg.py:1513:eigh",
+          "ncalls": 1229,
+          "tottime": 0.5025,
+          "cumtime": 0.5227,
+          "pct_prof": 2.2
+        },
+        {
+          "func": "transfer_v3.py:89:_compute_phi",
+          "ncalls": 20453,
+          "tottime": 0.5018,
+          "cumtime": 1.3227,
+          "pct_prof": 2.2
+        },
+        {
+          "func": "_shape_base_impl.py:607:column_stack",
+          "ncalls": 20917,
+          "tottime": 0.4985,
+          "cumtime": 0.7273,
+          "pct_prof": 2.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 17285,
+          "tottime": 0.3936,
+          "cumtime": 2.0988,
+          "pct_prof": 1.7
+        },
+        {
+          "func": "world_model.py:467:_align_source_dynamics_procrustes",
+          "ncalls": 24,
+          "tottime": 0.3647,
+          "cumtime": 0.6835,
+          "pct_prof": 1.6
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 17345,
+          "tottime": 0.3372,
+          "cumtime": 0.6401,
+          "pct_prof": 1.5
+        },
+        {
+          "func": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+          "ncalls": 89970,
+          "tottime": 0.2988,
+          "cumtime": 0.2988,
+          "pct_prof": 1.3
+        },
+        {
+          "func": "_shape_base_impl.py:1157:tile",
+          "ncalls": 25042,
+          "tottime": 0.2416,
+          "cumtime": 0.3958,
+          "pct_prof": 1.0
+        },
+        {
+          "func": "_methods.py:96:_clip",
+          "ncalls": 31991,
+          "tottime": 0.2156,
+          "cumtime": 0.2156,
+          "pct_prof": 0.9
+        }
+      ]
+    },
+    "arm6_stress": {
+      "wall_s": 1.03,
+      "cpu_s": 1.0235,
+      "cpu_util_ratio": 0.994,
+      "peak_mem_mb": null,
+      "top_cumtime": [
+        {
+          "func": "phase19h_stage4_confirmatory.py:491:_worker_arm6_stress",
+          "ncalls": 1,
+          "tottime": 0.0003,
+          "cumtime": 1.3397,
+          "pct_prof": 100.1
+        },
+        {
+          "func": "caspian_ops_agent.py:60:ingest_operational_log",
+          "ncalls": 1,
+          "tottime": 0.0,
+          "cumtime": 0.7681,
+          "pct_prof": 57.4
+        },
+        {
+          "func": "world_model.py:856:observe_transitions",
+          "ncalls": 1,
+          "tottime": 0.0028,
+          "cumtime": 0.7681,
+          "pct_prof": 57.4
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1255:run_iterative_probabilistic_inference",
+          "ncalls": 2,
+          "tottime": 0.0005,
+          "cumtime": 0.4604,
+          "pct_prof": 34.4
+        },
+        {
+          "func": "_linalg.py:1513:eigh",
+          "ncalls": 52,
+          "tottime": 0.4589,
+          "cumtime": 0.46,
+          "pct_prof": 34.4
+        },
+        {
+          "func": "world_model.py:247:_eb_linear_posterior",
+          "ncalls": 25,
+          "tottime": 0.0087,
+          "cumtime": 0.3508,
+          "pct_prof": 26.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 2561,
+          "tottime": 0.0562,
+          "cumtime": 0.2926,
+          "pct_prof": 21.9
+        },
+        {
+          "func": "memory.py:118:observe_world",
+          "ncalls": 1,
+          "tottime": 0.0003,
+          "cumtime": 0.2757,
+          "pct_prof": 20.6
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 4,
+          "tottime": 0.0264,
+          "cumtime": 0.2481,
+          "pct_prof": 18.5
+        },
+        {
+          "func": "transfer_v3.py:206:fit_source",
+          "ncalls": 1,
+          "tottime": 0.0004,
+          "cumtime": 0.1986,
+          "pct_prof": 14.8
+        },
+        {
+          "func": "probabilistic_diagnostics.py:562:evaluate_probabilistic_compatibility",
+          "ncalls": 6,
+          "tottime": 0.0022,
+          "cumtime": 0.1718,
+          "pct_prof": 12.8
+        },
+        {
+          "func": "world_model.py:293:_fit_orthogonal_box_boundary",
+          "ncalls": 1,
+          "tottime": 0.0708,
+          "cumtime": 0.1371,
+          "pct_prof": 10.2
+        },
+        {
+          "func": "probabilistic_diagnostics.py:171:cholesky_mahalanobis_sq",
+          "ncalls": 40,
+          "tottime": 0.0099,
+          "cumtime": 0.1297,
+          "pct_prof": 9.7
+        },
+        {
+          "func": "transfer_v3.py:121:_empirical_bayes_ridge",
+          "ncalls": 2,
+          "tottime": 0.0021,
+          "cumtime": 0.1267,
+          "pct_prof": 9.5
+        },
+        {
+          "func": "_decomp_cholesky.py:125:cho_factor",
+          "ncalls": 2561,
+          "tottime": 0.0095,
+          "cumtime": 0.1246,
+          "pct_prof": 9.3
+        }
+      ],
+      "top_selftime": [
+        {
+          "func": "_linalg.py:1513:eigh",
+          "ncalls": 52,
+          "tottime": 0.4589,
+          "cumtime": 0.46,
+          "pct_prof": 34.3
+        },
+        {
+          "func": "transfer_v3.py:171:_kurtosis_unmix_ortho",
+          "ncalls": 1,
+          "tottime": 0.0825,
+          "cumtime": 0.1214,
+          "pct_prof": 6.2
+        },
+        {
+          "func": "world_model.py:293:_fit_orthogonal_box_boundary",
+          "ncalls": 1,
+          "tottime": 0.0708,
+          "cumtime": 0.1371,
+          "pct_prof": 5.3
+        },
+        {
+          "func": "probabilistic_diagnostics.py:122:validate_and_symmetrize_cov",
+          "ncalls": 2561,
+          "tottime": 0.0562,
+          "cumtime": 0.2926,
+          "pct_prof": 4.2
+        },
+        {
+          "func": "_linalg.py:1666:svd",
+          "ncalls": 2042,
+          "tottime": 0.0524,
+          "cumtime": 0.083,
+          "pct_prof": 3.9
+        },
+        {
+          "func": "_linalg.py:1269:eigvalsh",
+          "ncalls": 2561,
+          "tottime": 0.0449,
+          "cumtime": 0.0863,
+          "pct_prof": 3.4
+        },
+        {
+          "func": "_util.py:1102:wrapper",
+          "ncalls": 1601,
+          "tottime": 0.0279,
+          "cumtime": 0.0812,
+          "pct_prof": 2.1
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1034:compute_mixture_responsibilities",
+          "ncalls": 4,
+          "tottime": 0.0264,
+          "cumtime": 0.2481,
+          "pct_prof": 2.0
+        },
+        {
+          "func": "_decomp_cholesky.py:271:_cho_solve",
+          "ncalls": 1601,
+          "tottime": 0.021,
+          "cumtime": 0.0274,
+          "pct_prof": 1.6
+        },
+        {
+          "func": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+          "ncalls": 7357,
+          "tottime": 0.021,
+          "cumtime": 0.021,
+          "pct_prof": 1.6
+        },
+        {
+          "func": "_shape_base_impl.py:1157:tile",
+          "ncalls": 2563,
+          "tottime": 0.0202,
+          "cumtime": 0.0319,
+          "pct_prof": 1.5
+        },
+        {
+          "func": "probabilistic_diagnostics.py:1022:_log_mvn_pdf_cho",
+          "ncalls": 960,
+          "tottime": 0.0192,
+          "cumtime": 0.0889,
+          "pct_prof": 1.4
+        },
+        {
+          "func": "_decomp_cholesky.py:26:_cholesky",
+          "ncalls": 2561,
+          "tottime": 0.0173,
+          "cumtime": 0.0826,
+          "pct_prof": 1.3
+        },
+        {
+          "func": "uncertainty_adequacy.py:378:estimate_box_orientation_uncertainty",
+          "ncalls": 1,
+          "tottime": 0.0163,
+          "cumtime": 0.0179,
+          "pct_prof": 1.2
+        },
+        {
+          "func": "blas.py:289:find_best_blas_type",
+          "ncalls": 2561,
+          "tottime": 0.0129,
+          "cumtime": 0.016,
+          "pct_prof": 1.0
+        }
+      ]
+    }
+  }
+}

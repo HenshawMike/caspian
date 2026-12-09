@@ -1,0 +1,180 @@
+{
+  "numerical_equivalence": {
+    "responsibilities": {
+      "max_abs": 6.38378239159465e-16,
+      "max_rel": 2.293541334191175e-14,
+      "rms": 2.3783326916865116e-16
+    },
+    "log_likelihood": {
+      "max_abs": 5.684341886080801e-13,
+      "max_rel": 1.0288539378922883e-15,
+      "rms": 2.2190482085442816e-13
+    },
+    "wls_sigma_pos": {
+      "max_abs": 1.2670420268534599e-14,
+      "max_rel": 1.055673614983806e-13,
+      "rms": 2.388511103753053e-15
+    },
+    "cov_sigma_joint_diag": {
+      "max_abs": 1.0130785099704553e-14,
+      "max_rel": 2.166518010463497e-13,
+      "rms": 5.797909480995715e-16
+    },
+    "reml_tau2_and_f": {
+      "ca_tau2_abs": 0.0,
+      "ca_f_abs": 0.0,
+      "cb_tau2_abs": 0.0,
+      "cb_f_abs": 0.0
+    },
+    "geometric_z_stats": {
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "rms": 0.0
+    },
+    "calibration_probs": {
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "rms": 0.0
+    },
+    "conformal_pvals": {
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "rms": 0.0
+    },
+    "utility_and_cvar": {
+      "mean_utility_abs": 0.0,
+      "cvar20_abs": 0.0
+    }
+  },
+  "critical_checks": {
+    "psd_violations": 0,
+    "geometric_disagreements": 0,
+    "safety_disagreements": 1,
+    "utility_transfer_disagreements": 0,
+    "stress_disagreements": 0,
+    "total_decision_disagreements": 1,
+    "repeatability_max_abs_diff": 0.0
+  },
+  "performance": {
+    "orig_total_wall_s": 199.9429,
+    "opt_run1_total_wall_s": 126.0069,
+    "opt_run2_total_wall_s": 130.6037,
+    "actual_end_to_end_speedup": 1.59,
+    "per_arm_speedups": {
+      "arm1_cluster_a": {
+        "orig_wall_s": 25.6429,
+        "opt_wall_s": 10.1857,
+        "speedup": 2.52
+      },
+      "arm1_cluster_c_alt": {
+        "orig_wall_s": 20.8572,
+        "opt_wall_s": 9.6147,
+        "speedup": 2.17
+      },
+      "arm2_geometry": {
+        "orig_wall_s": 45.7864,
+        "opt_wall_s": 23.2575,
+        "speedup": 1.97
+      },
+      "arm3_calibration": {
+        "orig_wall_s": 50.6938,
+        "opt_wall_s": 27.5947,
+        "speedup": 1.84
+      },
+      "arm4_hard_safety": {
+        "orig_wall_s": 14.1729,
+        "opt_wall_s": 15.1852,
+        "speedup": 0.93
+      },
+      "arm5_utility": {
+        "orig_wall_s": 38.8711,
+        "opt_wall_s": 36.3525,
+        "speedup": 1.07
+      },
+      "arm6_stress": {
+        "orig_wall_s": 3.9159,
+        "opt_wall_s": 3.8142,
+        "speedup": 1.03
+      }
+    },
+    "orig_worker_threads": {
+      "env_OPENBLAS_NUM_THREADS": "<unset>",
+      "env_OMP_NUM_THREADS": "<unset>",
+      "env_MKL_NUM_THREADS": "<unset>",
+      "env_BLIS_NUM_THREADS": "<unset>",
+      "os_proc_threads": 4,
+      "openblas_runtime_pools": [
+        {
+          "lib": "libscipy_openblas-5f890258.so",
+          "symbol": "scipy_openblas_get_num_threads",
+          "threads": 4
+        }
+      ]
+    },
+    "opt_worker_threads": {
+      "env_OPENBLAS_NUM_THREADS": "1",
+      "env_OMP_NUM_THREADS": "1",
+      "env_MKL_NUM_THREADS": "1",
+      "env_BLIS_NUM_THREADS": "1",
+      "os_proc_threads": 1,
+      "openblas_runtime_pools": [
+        {
+          "lib": "libscipy_openblas-5f890258.so",
+          "symbol": "scipy_openblas_get_num_threads",
+          "threads": 1
+        }
+      ]
+    },
+    "projected_880_seed_wall_s": 2799.6,
+    "projected_880_seed_min": 46.66
+  },
+  "synthetic_seeds_used": [
+    31001,
+    31002,
+    31003,
+    31004,
+    31011,
+    31012,
+    31013,
+    31014,
+    31021,
+    31022,
+    31023,
+    31024,
+    31025,
+    31026,
+    31027,
+    31028,
+    31031,
+    31032,
+    31033,
+    31034,
+    31035,
+    31036,
+    31037,
+    31038,
+    31039,
+    31040,
+    31041,
+    31042,
+    31043,
+    31044,
+    31045,
+    31046,
+    31047,
+    31048,
+    31049,
+    31050,
+    31051,
+    31052,
+    31053,
+    31054,
+    31055,
+    31056,
+    31057,
+    31058,
+    31059,
+    31060
+  ],
+  "confirmatory_seeds_touched": 0
+}

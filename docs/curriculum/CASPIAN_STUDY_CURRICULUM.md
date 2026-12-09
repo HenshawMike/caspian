@@ -320,8 +320,162 @@ Monolithic neural networks suffer catastrophic forgetting when trained sequentia
 
 ---
 
+## Phase 18–18D: Integrated Predictive World Model, Orthogonal Box-Projection Dynamics & Selective Component Transfer
+
+**Linked Codebase Files:** `models/world_model.py, models/planner.py, experiments/phase18_experiments.py, experiments/phase18d_experiments.py, docs/CSP-P18D-E001.docx`
+
+Phase 18–18D unified Caspian's persistent memory with action-conditioned Bayesian dynamics and receding-horizon MPC planning:
+
+1. Atomic Affine-Orthogonal Basis Synchronization (Phase 18B): When memory engram coordinates shift by z_new = z_old Q + c, transition matrices, epistemic covariances, noise covariances, and boundary boxes transform covariantly via T_inv @ theta @ Q, achieving 1.78e-15 mean and 2.17e-17 covariance equivalence.
+
+2. Unsupervised Orthogonal Box-Projection Dynamics (Phase 18C): Robust per-action IRLS separates interior linear drift from boundary clipping impulses; L4 maximization on O(K) recovers boundary face normals U_box and exact post-clip MSE refines (U_box, l_box, u_box), cutting 1-step boundary prediction RMSE 4.08x vs fair MLP (0.01496 vs 0.06096).
+
+3. Uncertainty-Guided Selective Component Transfer (Phase 18D): Leave-One-Action-Out Orthogonal Procrustes aligns source dynamics into target latent coordinates, followed by a 35th-percentile Bayesian Mahalanobis gate m_a^2 per action (TRANSFER <= 4.5, ADAPT <= 14.0, RECONSTRUCT > 14.0) and a boundary violation/tightening test.
+
+**Empirical Evidence:** Report CSP-P18D-E001 (15 disjoint seeds 231–245 across Regimes A/B/C/D): 7/7 pre-registered hypotheses MET, 95.0% per-action transfer decision accuracy, 88.3% boundary decision accuracy, and 0.0% harmful transfer on non-isomorphic Regime D.
+
+### Viva / Defense Q&A
+- **Q: Why use the 35th percentile of Bayesian Mahalanobis squared residuals instead of the mean to gate action transfer?**
+  - **A:** Under boundary-tightening shifts (Regime B), up to ~50% of transitions clip at the new walls even when the underlying interior linear dynamics are identical. The mean is dominated by clipped outliers, whereas the 35th percentile evaluates strictly interior transitions and preserves valid dynamics while letting the boundary test adapt the walls.
+
+---
+
+## Phase 19 & Phase 19B: Bounded Operational Prototype, Learning-Curve Sample Efficiency & Mixed-Precision Uncertainty Analysis
+
+**Linked Codebase Files:** `prototype/ops_env.py, prototype/caspian_ops_agent.py, experiments/phase19_experiments.py, experiments/phase19b_experiments.py, docs/CSP-P19-E001.docx, docs/CSP-P19B-E001.docx`
+
+Phase 19 wrapped the unmodified Phase 18D world model and planner into a bounded cloud-cluster decision-support agent with strict action permissions, zero-raw-telemetry privacy, and subspace-OOD human-oversight escalation (5/6 MET; P19-H2 missed only on score_vs_scratch at single saturated budget N=60).
+
+Phase 19B Stage A forensic analysis revealed that P19-H2 suffered from (1) ceiling compression at N=60 (scratch already at 94.8% of oracle) and (2) mixed-precision epistemic covariance asymmetry on outlier seed 257 (reconstructed action a=3 had 60x higher covariance trace than transferred actions, causing beta=0.5 planning to avoid a=3).
+
+Phase 19B Stage B/C evaluated the unmodified architecture across N in {15, 25, 40, 60, 100}, matched equal-compute scratch ensembles, and 3 shift regimes (S1 repr, S2 boundary+partial action, S3 incompatible) on 20 fresh disjoint seeds (271–290), alongside an isolated balanced-covariance ablation (P19B-ABL1).
+
+**Empirical Evidence:** Report CSP-P19B-E001 (seeds 271–290, n=20): Primary unmodified architecture 5/6 MET — P19B-H1 (+135.82 at N=15, Holm p=0.005), P19B-H2 (AULC 0.9629 vs 0.8675 20/20 wins, median N_90 15.0 vs 29.25 = 0.513x), P19B-H3 (beats scratch at N=60 +20.13 p=0.0001 & N=100 +9.52 p=0.0104, 20/20 nRMSE wins, and beats equal-compute scratch at 4/5 budgets), P19B-H5 (0.0000 forgetting, 100% 4-cluster retrieval), P19B-H6 (4.15 ms/step, 9.33x adapt compute ratio disclosed, 0 AST violations). P19B-H4 NOT MET solely on S2_partial_bnd (104.30 vs 110.54); separate ablation P19B-ABL1 MET (+6.20 pts on S2, 95% CI [+0.16, +16.01], closing the gap to 110.50).
+
+### Viva / Defense Q&A
+- **Q: Why did Phase 19B confirm a statistically significant operational advantage over scratch Caspian at N=60 (+20.13, p=0.0001) when Phase 19 missed (p=0.602)?**
+  - **A:** Phase 19 tested only n=15 seeds with 3 episodes/seed, allowing a single mixed-precision episode collapse (seed 257 ep 0: -296.21) to inflate SD to 33.60. With n=20 disjoint seeds and 6 episodes/seed, transfer beat scratch on 18/20 seeds at N=60 (dz=0.921) and even beat equal-compute bootstrap-ensembled scratch (+13.71, 19/20, p=0.0001).
+- **Q: What exact failure mode did S2_partial_bnd expose, and how did P19B-ABL1 test it?**
+  - **A:** Combining boundary tightening (1.15) with partial action mutation (a=3) at N=40 caused both mixed-precision covariance asymmetry and boundary-clipped Procrustes distortion on a=2. The isolated P19B-ABL1 ablation capped reconstructed-action covariance at <=4x median transferred covariance and recovered +6.20 points on S2 (95% CI [+0.16, +16.01]) with zero side effects on S1 or S3.
+
+---
+
+## Phase 19C: First-Principles 2x2 Factorial Study of Boundary-Aware Procrustes & Mixed-Precision Uncertainty Calibration
+
+**Linked Codebase Files:** `models/world_model.py, experiments/phase19c_experiments.py, tests/test_phase19c.py, docs/phase19c/FIRST_PRINCIPLES_ANALYSIS.md, docs/CSP-P19C-E001.docx`
+
+Phase 19C decomposed Phase 19B's S2 failure from first principles and proved three exact mathematical mechanisms:
+
+1. Rank-Deficiency Reflection Ambiguity: In K=4 with A-1=4 interventional actions, leave-one-out leaves rank(M_p)<=3 (sigma_4=0), making Up @ Vtp blind to the orientation sign +/- u_4 v_4^T. Testing both det=+/-1 completions resolves reflections using coupled drift A_dyn.
+
+2. Median Breakdown Under >50% Boundary Clipping: At state_bound=1.15, action a=2 clips on 74.0% of transitions, breaking the 50% breakdown point of the sample median and contaminating 60th-percentile candidate scoring. Unsupervised interiority-filtered shifts + 30th-percentile interior scoring (Correction A) eliminates this bias.
+
+3. Myopia-Inverted Benchmark Discovery: On Phase 19B's Cluster_C, even the exact H=3 oracle is trapped at ~124.9 on 3/6 episodes, proving why raw H=3 score was non-monotone in model accuracy and motivating controllable S2b alongside S2.
+
+**Empirical Evidence:** Report CSP-P19C-E001 (2x2 factorial V0/V1/V2/V3 across S1/S2/S2b/S3/S4, disjoint seeds 301–320, n=20): 2/6 MET (P19C-H1 & H6 MET). Correction A reduced S2 Procrustes error 77.7% (0.8629->0.1926), eliminated S2 reflection flips (4->0), cut false RECONSTRUCT 72.2%, cut S2 nRMSE 31.1% (0.1959->0.1349, p=0.0024), boosted S4 mean +12.91 and CVaR-20% +56.37 (222.70 vs 166.33), and improved S1 (+1.62). Correction B was a benign zero-harm tail safeguard (+0.36 on S2). Caught a 0.79-pt S3 false-positive transfer edge case (199.62 vs 210.41) pointing to a clean Phase 20 global rejection guard (n_interventional_transferred < 2 -> reject all).
+
+### Viva / Defense Q&A
+- **Q: Why did a more accurate world model (V1, -31% nRMSE) score lower than a broken reflected model (V0) on Cluster_C (S2)?**
+  - **A:** Because mutating a=3 to [-0.35, +0.35] makes escaping the bistable (-0.65, -0.65) basin require >3 steps on 3/6 initial states, so even the exact ground-truth H=3 oracle scores only 124.9. An inaccurate model that hallucinates stronger cooling accidentally escapes the H=3 horizon myopia trap and beats the H=3 oracle—proving model fidelity (nRMSE/Procrustes) and controllable tasks (S2b) must be separated.
+
+---
+
+## Phase 19D: Transfer Acceptance, Label-Free Environmental Change Diagnosis & Calibrated Decision Reliability
+
+**Linked Codebase Files:** `models/transfer_decision.py, experiments/phase19d_experiments.py, tests/test_phase19d.py, docs/phase19d/FIRST_PRINCIPLES_ANALYSIS.md, docs/CSP-P19D-E001.docx`
+
+Phase 19D derived a unified decision-theoretic transfer engine (TransferDecisionEngine) operating strictly on neutral transitions O_t:
+
+1. Identifiability Theorems (Zero Semantic Labels): Four orthogonal neutral invariants separate representation (subspace OOD r_sub + dynamics-verified Q != I), dynamics (Correction A Procrustes + Mahalanobis f_compat), reward (source R_s evaluated at observed X_next to condition out T_t, fixing memory.retrieve's silent dynamics-shift blindness), and boundary (compatible-action clipping gain, conditionally identifiable when wall contacts occur).
+
+2. Expected-Utility 4-Way Decision Selection: D* = argmax_{PRESERVE, ADAPT, RECONSTRUCT, REJECT} E[U(D) | O_t, M_s] via 3-fold stratified internal cross-validation strictly inside O_t, combined with a global compatibility safety guard (f_compat >= 0.50).
+
+3. Calibrated Transfer Confidence: p_accept = Phi(z_cv) * I[globally_compatible] estimates P(transfer beats scratch on held-out data).
+
+**Empirical Evidence:** Report CSP-P19D-E001 (11 conditions across 8 shift dimensions, disjoint seeds 331–350, n=20): 5/6 MET — P19D-H1 (95.0% acceptance acc, 0.00 negative transfer on C7), P19D-H2 (macro-F1 0.8047, 100% C3 dyn-only recall, 1.67% single-shift confusion), P19D-H3 (89.38% exact 4-way acc, +26.94 pts vs scratch p=0.0003, +11.84 pts vs Phase 19C p=0.02), P19D-H4 (AUROC 0.8505, Brier 0.1466, ECE 0.1178), P19D-H6 (4.58 ms/step, 0.0 det_diff, 0 AST violations). P19D-H5 NOT MET solely on static human labels for held-out U1/U2 where ADAPT was genuinely harmful (28.12 vs 75.95 on U1; 174.41 vs 199.85 on U2) and the engine correctly chose RECONSTRUCT (75.30 & 198.61), beating Phase 19C by +47.2 & +24.2 pts.
+
+### Viva / Defense Q&A
+- **Q: Why did TransferDecisionEngine disagree with the static human 'ADAPT' label on held-out U1 and U2, and what does that prove?**
+  - **A:** Because structural partial similarity does not guarantee downstream decision utility: combining a novel telemetry schema with a shifted consequence rule (U1) or mutating 2 actions + reward (U2) caused Phase 19C's always-adapt policy to drop -47.8 pts and -25.4 pts below scratch. Internal CV detected this negative transfer risk (p=0.13–0.16) and autonomously selected RECONSTRUCT, preserving full operational score.
+
+---
+
+## Phase 19E: Decoupled T/R Component Transfer & Identity-First Action-Contrast Alignment
+
+**Linked Codebase Files:** `models/transfer_decision.py, experiments/phase19e_experiments.py, tests/test_phase19e.py, docs/CSP-P19E-E001.docx`
+
+Phase 19E diagnosed WHY Phase 19D's ADAPT path failed on unseen U1_repr_rew_bnd and U2_dyn_rew, synthesizing first principles with Yann LeCun, Randall Balestriero & Kerda Varaku's 'Counterfactual World Models: JEPAs That Reason About What If' (arXiv:2611.24778, Nov 2026):
+
+1. Decoupled T-Transfer + Fresh R-Reconstruction (decoupled_tr_adapt=True): When rew_shift=True and dynamics remain compatible (f_compat >= 0.50), coupling representation alignment to a stale consequence core w_core corrupts reward prediction (U1). Fitting a fresh EB consequence head (core_gate=0.0) while transferring compatible dynamics Theta_trans and boundary box (U_box, l, u) unlocks 100% of T_s without contaminating R_t.
+
+2. Identity-First Action-Contrast Compatibility (identity_first_align=True): Inspired by action-contrast invariance in arXiv:2611.24778, when r_sub <= 0.12 (exact same observation subspace), evaluating per-action Mahalanobis directly at (Q=I, c=0) first prevents >=2 mutated actions (U2) from corrupting Leave-One-Action-Out Procrustes into rotating away from the identity frame.
+
+**Empirical Evidence:** Report CSP-P19E-E001 (disjoint confirmatory seeds 361–380, n=20): 5/6 MET — P19E-H1 MET (unseen U1–U3 acceptance acc jumped from 45.0% to 90.0%, beating Phase 19D by +13.05 pts Holm p=0.0011, U3 19/20 REJECT with 0 negative transfer), P19E-H2 MET (U1 +31.64 vs P19C & -39.9% loss vs scratch; U2 +39.12 vs P19C 20/20 wins & -55.4% loss vs scratch), P19E-H3 MET (core 89.4% bin, 85.6% 4-way, 20/20 wins vs scratch +25.07), P19E-H5 MET (AUROC 0.8760, Brier 0.1276, ECE 0.1131), P19E-H6 MET (692 ms total — 42% faster than 19D, 0.0 det_diff, 0 AST violations). P19E-H4 NOT MET solely on sparse-contact bnd_shift F1=0.2692 (confirming Theorem 4 conditional boundary identifiability).
+
+### Viva / Defense Q&A
+- **Q: How does Yann LeCun's boat-and-current paper (arXiv:2611.24778) relate to Phase 19E, and where does it NOT apply?**
+  - **A:** Its core insight—that action contrasts f(z_t, a') - f(z_t, a) remain invariant under additive environmental shifts—directly motivates decoupling dynamics transfer from shifted reward heads (U1) and checking identity-frame action-contrast compatibility before Procrustes (U2). However, Residual Reuse alone cannot handle non-isomorphic action-contrast changes (U3), where global REJECT remains mathematically necessary.
+
+---
+
+## Phase 19F: Decoupled Constraint Inference, Dynamics vs. Constraints Separation & Insufficient-Evidence Abstention
+
+**Linked Codebase Files:** `models/constraint_inference.py, experiments/phase19f_stage_bc.py, experiments/phase19f_stage_e.py, tests/test_phase19f.py, docs/CSP-P19F-E001.docx`
+
+Phase 19F investigated constraint discovery from first principles (Dynamics != Constraints; g(s) <= 0):
+
+1. Stage A Forensic Diagnosis disproved the sparse-contact assumption on Phase 19E C5/C6 (median 17–21 wall contacts/40) and isolated a discontinuous global MSE gate (mse_src_bnd > 0.012) plus dynamics/constraint conflation.
+
+2. Stage B/C Observability & Mechanism Comparison proved pure reachability support (M3) fails (45–73% FPR, 0% zero-contact abstention), while face-level one-sided residual (M2) and wall-directed action-contrast truncation (M4) are strongly correlated (r=0.885) yet complementary.
+
+3. Stage D/E implemented standalone ConstraintInferenceModule (M5) decoupling per-face constraint inference (mutated-action filtering via 25th-percentile interior residual + wall-pileup consistency) from 3-way comparative diagnosis {CHANGED, UNCHANGED, INSUFFICIENT_EVIDENCE} gated on probe count, face coverage, and action diversity.
+
+**Empirical Evidence:** Report CSP-P19F-E001 (locked confirmatory seeds 391–410, n=20): 5/6 MET — P19F-H1 (Stage C F1=0.9508 vs M0 0.4337, Recall=96.7%, latency=12.2 steps), P19F-H2 (FPR=10.0%, C01_dyn_only 2/20), P19F-H3 (40/40 = 100% zero-contact INSUFFICIENT_EVIDENCE, Stage B F1=0.9639, Brier=0.0463), P19F-H4 (Stage C Brier=0.0460, ECE=0.0765), P19F-H6 (0.982 ms overhead, 0.0 det_diff, 0 AST violations). P19F-H5 NOT MET solely because M5 ran on non-isomorphic C7 before the f_compat < 0.50 gate (18/20 FP on C7), while hitting 20/20 on C5, 18/20 on C6, raising bnd_shift F1 2.69x (0.2692->0.7238), Macro-F1 to 0.8596, and maintaining 0.00 C7 negative transfer.
+
+### Viva / Defense Q&A
+- **Q: Why did pure reachability support (M3) fail so badly on both Stage B and Stage C?**
+  - **A:** Because finite 40-step trajectories rarely visit every extreme corner of a 4D state space. Reachability support alone cannot distinguish unvisited permitted space (zero contact) from prohibited space (a wall), causing 72.5% FPR in Stage B and 45.0% FPR in Stage C.
+
+---
+
+## Phase 19F — Stage F: Compatibility-Gated Constraint Diagnosis & Mechanism Integration (M6)
+
+**Linked Codebase Files:** `models/constraint_inference.py, models/transfer_decision.py, experiments/phase19f_stage_f.py, tests/test_phase19f_stage_f.py, docs/CSP-P19F-E002.docx`
+
+Stage F investigated when two internal world representations are sufficiently compatible to permit comparative constraint diagnosis:
+
+1. Structural Identifiability Precondition (M6): Comparative constraint inference via Procrustes alignment (Q, c) is only well-defined when f_compat >= min_compat_frac (0.50). When f_compat < 0.50, M6 skips comparative inference and returns INSUFFICIENT_EVIDENCE explicitly (never collapsing to UNCHANGED), routing downstream transfer safely to REJECT/RECONSTRUCT.
+
+2. Boundary-Induced Compatibility Collapse (Smoke Discovery): Tightened boundaries clip 30-50% of transitions, inflating mean Mahalanobis residuals and falsely collapsing naive f_compat on C6/B1. Stage F introduced interior-median compatibility, while confirmatory forensics proved that an unnormalized MSE threshold (0.025) leaks 8/20 C7 and 6/20 C7b seeds—establishing that Phase 20 must use variance-normalized interior-median Mahalanobis compatibility (Q_epi + cov_trans) plus Procrustes alignment-error inflation on C2_repr_only.
+
+**Empirical Evidence:** Report CSP-P19F-E002 (locked confirmatory seeds 421–440, n=20): 4/6 MET — P19F-F-H3 MET (Stage B F1=0.9877, FPR=0.025, 40/40=100% zero-contact INSUFFICIENT_EVIDENCE), P19F-F-H4 MET (Stage C Brier=0.0829, ECE=0.1182, latency=16.55 steps), P19F-F-H5 MET (+23.17 vs scratch, 95% CI [+16.62, +30.33], Cohen's d=+1.465, Holm p=0.00040, 0/20=0.0% C7 negative transfer), P19F-F-H6 MET (2.77 ms diag, 1401 ms adapt, 7.95 ms/step infer, 0.0 det_diff, 0 AST violations). M6 outperformed M0, M2, M4, M5, and M6_m2 on integrated bnd_shift F1 (0.6981) and Macro-F1 (0.8109), cutting C7 FPs from 20/20 to 8/20, while P19F-F-H1 and H2 were NOT MET due to the unnormalized 0.025 MSE gate override (14 FPs on C7/C7b) and 40-step Procrustes jitter on C2_repr_only (11 FPs).
+
+### Viva / Defense Q&A
+- **Q: Why must INSUFFICIENT_EVIDENCE never be silently collapsed into UNCHANGED on non-isomorphic worlds?**
+  - **A:** Because UNCHANGED asserts positive evidence that target constraints equal source constraints, whereas non-isomorphic worlds lack a valid latent correspondence (Q, c), making comparative boundary testing mathematically unidentifiable. Preserving INSUFFICIENT_EVIDENCE explicitly maintains epistemic honesty and routes the agent to safe local reconstruction (0% negative transfer).
+
+---
+
+## Phase 19G: Foundational Consolidation: Unified Probabilistic Inference, Joint Alignment Uncertainty & Exact ECM
+
+**Linked Codebase Files:** `models/probabilistic_diagnostics.py, models/transfer_decision.py, models/world_model.py, experiments/phase19g_stage_d.py, tests/test_phase19g.py, docs/CSP-P19G-E001.docx`
+
+Phase 19G resolved the three foundational Phase 19 architectural weaknesses (sequential point-estimate pipelining, raw coordinate thresholds, and unmodeled alignment/source-boundary uncertainty) through four audited stages:
+
+1. Stage A Audit disproved three prior assumptions: Q_epi is an orthogonal rotation matrix (not a covariance), C01_dyn_only FPs came from unverified unvisited source faces in Cluster_A (4 of 8 faces have 0 contacts), and C2_repr_only FPs came from ill-conditioned Procrustes offset c_hat solved through D_a = A_dyn - I ~ -0.14 I (amplifying noise 7.1x into boundary positions).
+
+2. Stage B implemented exact scale-invariant Cholesky Mahalanobis compatibility (0.1x/1x/10x exact to 1e-14), honest source-face uncertainty (UNVERIFIED_SOURCE_FACE when n_contacts < 3), and source-noise-derived Fisher/Sandwich alignment covariance.
+
+3. Stage C/C.1/C.2b implemented full (K+d)x(K+d) joint Fisher alignment covariance I([c, omega]) (max |corr|=0.371), Davis-Kahan PCA variance, translation-invariant span diagnostics, fixed inner-loop covariance, and exact float64 Dirichlet-MAP (alpha=1.02) ECM guaranteeing L_MAP^{(t+1)} >= L_MAP^{(t)} - 1e-10 while tracking L_observed independently.
+
+**Empirical Evidence:** Report CSP-P19G-E001 (locked confirmatory seeds 451–470, n=20, 0 prior evaluations): 7/8 MET — H1 (scale invariance 8.5e-14), H2 (C7 & C7b FPR=0/20, 100% rejection, 0% C7 negative transfer), H3 (C2_repr_only FPR=1/20=5% vs A=40% & C=70%), H4 (C3 FPR=1/20=5%), H6 (N=40->80->120: sig_pos 0.134->0.076, C6 recall 0.15->0.75 [5x], F1 0.656->0.843, DecAcc 90.0%->97.5%), H7 (MC ratios 0.92-0.97, covered Brier=0.0692, ECE=0.0176 [13.2x better than A]), H8 (0/800 MAP monotonicity violations, 0% div/osc/sing, simplex err 2.22e-16). Downstream gain +37.24 vs scratch (Holm p=0.00020). H5 NOT MET solely at N=40 (covF1=0.7778 vs 0.80) due to finite-sample C6 offset uncertainty, rising to covF1=0.8657 at N=80 and F1=0.8434 at N=120.
+
+### Viva / Defense Q&A
+- **Q: Why did neither Stage B alone (Config B) nor Stage C alone (Config C) solve C2_repr_only, whereas Config D cut FPR to 5%?**
+  - **A:** Config B still suffered ridge bias in the one-shot Procrustes offset c_hat (35% FPR), while Config C removed ridge bias via ECM but omitted alignment covariance propagation (70% FPR). Only Config D combined unbiased weighted-interior ECM with joint Fisher alignment covariance, cutting C2_repr_only FPR to 1/20 (5%) without inflating uncertainty on C7/C7b (0/20 FPR).
+
+---
+
 ## Forward Curriculum Expansion Roadmap (Phases 18–20)
 
-- **Phase 18 — Integrated Predictive World Model & Autonomous Planning** (`feature/planning, research/architecture`): Combining discovered representations, causal structure, and uncertainty-aware multi-step rollouts for closed-loop planning.
-- **Phase 19 — Real-World Transfer & Application Prototype** (`feature/application-prototype`): Transferring the validated Caspian world model to a bounded operational or cybersecurity anomaly/decision task.
-- **Phase 20 — Integrated System Validation & Research Consolidation** (`research/ontology, research/architecture, research/learning-mechanisms`): End-to-end integration benchmark, full component ablations, literature synthesis, and final technical research paper.
+- **Phase 20 — Integrated System Validation & Research Consolidation** (`research/ontology, research/architecture, research/learning-mechanisms`): End-to-end integration benchmark incorporating interior-weighted Procrustes & balanced-covariance planning, full component ablations, literature synthesis, and final technical research paper.

@@ -1,0 +1,24 @@
+{
+  "phase": "19H Stage 4 Pre-Execution Audit",
+  "audited_utc": "2026-12-03T22:21:10.417888+00:00",
+  "branch": "feature/phase-19h-stage4-confirmatory",
+  "verdict": "READY_FOR_HUMAN_EXECUTION_AUTHORIZATION",
+  "confirmatory_seeds_reserved": 880,
+  "confirmatory_seeds_consumed": 0,
+  "checks": {
+    "dry_run_audit_passed": true,
+    "unauthorized_execution_refused": true,
+    "confirmatory_output_absent": true,
+    "ast_semantic_firewall_files": 26,
+    "ast_semantic_firewall_violations": 0,
+    "stage4_smoke_and_unit_tests": "5 passed in 106.91s (synthetic seeds 9901..9920 only)"
+  },
+  "locked_runner_hashes": {
+    "experiments/phase19h_stage4_confirmatory.py": "bbd170de2eb2384e504ab8713908fb6b82f689dc14620db15fc65a728ba4469f",
+    "tests/test_phase19h_stage4.py": "02f58687dcd87f66b7c653d10a2bcef60cdea798533d16efcefc630f50057f72",
+    "docs/phase19h/PHASE_19H_STAGE4_EXPERIMENT_REGISTRY.md": "c0dbe4508829828c1eb76ee82ace0c4374ca18f94b3caf1a21a162c4e8675908",
+    "docs/phase19h/PHASE_19H_STAGE4_SEED_PROVENANCE_AUDIT.md": "7701a6b1e354bcbafcd83205a0deca90c1b081435c27d891f6dd391a12d0c0d9",
+    "models/uncertainty_adequacy.py": "e01fb99d14b9022cf09ad262c6b2b8bb6456756dead2f52782940d9470f67f67",
+    "logs/phase19h/p19h_stage3_confirmatory_results.json": "30d767febdf7e0b26e8fdce4f5c6783f3d130198a8847e6c204ff66d9d5bdce7"
+  }
+}

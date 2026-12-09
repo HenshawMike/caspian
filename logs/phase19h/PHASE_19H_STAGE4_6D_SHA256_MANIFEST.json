@@ -1,0 +1,51 @@
+{
+  "phase": "19H Stage 4.6D Isolated Opt-In Implementation of Caspian-MinUCD-C",
+  "generated_utc": "2026-12-04T01:45:32.478332+00:00",
+  "branch": "research/phase-19h-stage4-6-first-principles",
+  "all_8_prior_manifests_intact": true,
+  "ast_semantic_firewall": "PASS (0/32 violations)",
+  "unit_tests": "26 passed in 17.35s",
+  "reserved_seeds_32001_32100_consumed": 0,
+  "artifacts": {
+    "models/caspian_min_ucd.py": {
+      "sha256": "3db764b842c23b3fb2104832fd0b10748a7ab28b94b5181fa7be7eb26f415686",
+      "bytes": 24634
+    },
+    "tests/test_caspian_min_ucd.py": {
+      "sha256": "63735b1a4e0a0b0ed64d1ceda202777e20181b478f37cda20389ca6765e8cecd",
+      "bytes": 11776
+    },
+    "experiments/phase19h_stage4_6d_falsification.py": {
+      "sha256": "777e563103d1dc349f6c1c7a20a3acfbedf7f7eb91f12343ad88f2e8a04a2846",
+      "bytes": 2626
+    },
+    "docs/phase19h/PHASE_19H_STAGE4_6D_FALSIFICATION_PREREGISTRATION.md": {
+      "sha256": "8674ba0ccea2be0973e35c65e22b3cd1c1f4a411fb61284e0738bd7b5f8e2375",
+      "bytes": 3701
+    },
+    "reports/phase19h/stage4_6d/MATH_TO_CODE_TRACEABILITY_MATRIX.md": {
+      "sha256": "074db546c9cda254e0f591f73979327fd075e9df294a86fac1d383b3a2bb93c0",
+      "bytes": 4293
+    },
+    "reports/phase19h/stage4_6d/IMPLEMENTATION_REPORT.md": {
+      "sha256": "4b359d63e62c87783497957764c90bc160c9ce9e6a9884509dcdafe99217255e",
+      "bytes": 1814
+    },
+    "reports/phase19h/stage4_6d/NUMERICAL_VERIFICATION_REPORT.md": {
+      "sha256": "b0aee1b543e61f584605449beb0be5fce1750df33dab9b0408d8231471d0800e",
+      "bytes": 1287
+    },
+    "reports/phase19h/stage4_6d/ADVERSARIAL_TEST_REPORT.md": {
+      "sha256": "2fc896c00f83de3dcf0cdb000d7fc8a24c08e9cb8fd17e1974541ddb9ad94086",
+      "bytes": 2258
+    },
+    "reports/phase19h/stage4_6d/PERFORMANCE_REPORT.md": {
+      "sha256": "3b336c26d40f9fd03fce8b94b7af1fd6dff9d2299756bd6179554e1f88ce7f8c",
+      "bytes": 1132
+    },
+    "docs/CSP-P19H-S4_6D-E001.docx": {
+      "sha256": "dafe8b798b8b6a635f30a84c3f8905615eddaf09cff9cd1ae6854c48aec3207e",
+      "bytes": 38000
+    }
+  }
+}

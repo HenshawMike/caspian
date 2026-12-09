@@ -1,0 +1,26 @@
+{
+  "document_id": "CSP-P19H-S4_6H-E001",
+  "stage": "Phase 19H Stage 4.6H \u2014 Preregistered Empirical Falsification of Caspian-MinUCD-D",
+  "verdict": "C \u2014 REVISION REQUIRED",
+  "seeds_consumed": "41001-41150 (150 fresh exploratory seeds) + smoke 49001",
+  "hard_safety_violations": 0,
+  "artifacts": {
+    "experiments/phase19h_stage4_6h_falsification.py": "7e1d20f8916c2ec7f8fd0d04e32f024e4973ab5046c10fdedf228d989ba71714",
+    "logs/phase19h/p19h_stage4_6h_smoke.json": "a813923a0435cb6c34bbfa7bf10da9e836bb14d5c4c2f34337d6ddb2d0af5d75",
+    "logs/phase19h/p19h_stage4_6h_falsification_results.json": "cd29d480428f434546dcf9944bebfc06f6a8eba80332e36f0689c78da30e5b37",
+    "reports/phase19h/stage4_6h/PHASE_19H_STAGE4_6H_PREREGISTRATION.md": "4f4b0dfd34425786a4104b736bf10eb7e2169ad4819aaf28f2901f04dd62754c",
+    "reports/phase19h/stage4_6h/PREREGISTRATION_AUDIT.md": "983e5a20a7a8fb2b765dc9f713eb3763a93bb2cf82aa0be566ef042839b635f1",
+    "reports/phase19h/stage4_6h/EXPERIMENTAL_PROTOCOL.md": "deff45fc86ac9c440adb62943e2b3b304c2b9a7130b3d4e2394646c920f78936",
+    "reports/phase19h/stage4_6h/STATISTICAL_ANALYSIS.md": "838710a82b32b28fd100a490cb403ffb74268e54725e9ba82ac83327913c4ad5",
+    "reports/phase19h/stage4_6h/F5_BASE_RATE_SHIFT_ANALYSIS.md": "d9880c94e681dca326ad5c21b268c74731a5986be273e8c3929681354898eba5",
+    "reports/phase19h/stage4_6h/F6_REPRESENTATION_SHIFT_ANALYSIS.md": "34c24901bfaa708947cf5d4707943ecb197a62486dbf4578b3b2feb2a1a7320a",
+    "reports/phase19h/stage4_6h/F9_TARGET_GEOMETRY_ANALYSIS.md": "4ffd320dfabd568641ea21e013465d2de05aa79e54055a067b7d36e789ef2366",
+    "reports/phase19h/stage4_6h/ARCHITECTURAL_COMPARISON.md": "cfca7841162ee08c4466d12ba112a2cb1d44853c599c32c09803dffbd06dc78f",
+    "reports/phase19h/stage4_6h/SAFETY_AND_DECISION_AUDIT.md": "1b7013b4302d50b5db0c3e231b8ec423254c6abeaae44f459f6300880c9ebd14",
+    "reports/phase19h/stage4_6h/FAILURE_ANALYSIS.md": "eab34de5d333b20e188dc1dffd94313d086203febaddd2dbc6cef030665370be",
+    "reports/phase19h/stage4_6h/PERFORMANCE_AND_REPRODUCIBILITY_REPORT.md": "d2f084c2d499b3cd0d0504d86c01ef1b5a24e4ef633e47b56732b1a665446657",
+    "reports/phase19h/stage4_6h/INDEPENDENT_FINAL_VERDICT.md": "b50e575e4c5bf39f277193c35798e178d6be6986ef177bc7a9ad2371fe13384a",
+    "reports/phase19h/stage4_6h/PHASE_19H_STAGE4_6H_LIMITATIONS.md": "b3fee51782d4eef0f5b306e46daeed363063ae8689e1b44507000af4a79e7b41",
+    "docs/CSP-P19H-S4_6H-E001.docx": "b96e7d1a8606458a5bc7f53fbf7f03fc940f01275b4fb699186b23dd61f8baf1"
+  }
+}
