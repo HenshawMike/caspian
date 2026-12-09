@@ -108,7 +108,7 @@ def estimate_shared_source_alignment_uncertainty(
     (zero target residuals). Empirical-meat modes ("wls_hc0", "wls_hc1", "wls_cluster") are
     strictly for post-compatibility alignment/boundary uncertainty quantification.
     """
-    if method not in ("19g_iid", "wls_sandwich", "chol_woodbury_marg", "wls_hc0", "wls_hc1", "wls_cluster"):
+    if method not in ("19g_iid", "wls_sandwich", "chol_woodbury_marg", "wls_hc0", "wls_hc1", "wls_hc2", "wls_hc3", "wls_cluster"):
         raise ValueError(f"Unsupported method: {method!r}")
 
     Z_arr = np.asarray(Z_t, dtype=float)
@@ -158,6 +158,7 @@ def estimate_shared_source_alignment_uncertainty(
     M_eps_w = np.zeros((dim_th, dim_th), dtype=float)
     M_hc0 = np.zeros((dim_th, dim_th), dtype=float)
     scores_all = np.zeros((N, dim_th), dtype=float)
+    H_terms = np.zeros((N, dim_th, dim_th), dtype=float)
     has_zn = Z_next is not None
     Zn_arr = np.asarray(Z_next, dtype=float) if has_zn else None
     B_w = [np.zeros((dim_th, K * P), dtype=float) for _ in range(n_actions)]
@@ -188,7 +189,9 @@ def estimate_shared_source_alignment_uncertainty(
         Ci_inv_J = cho_solve(vr_ci.cho, J_full, check_finite=False)
         Ci_inv_G = cho_solve(vr_ci.cho, G_i, check_finite=False)
 
-        H_w += wi * (J_full.T @ Ci_inv_J)
+        H_i = wi * (J_full.T @ Ci_inv_J)
+        H_terms[i] = H_i
+        H_w += H_i
         M_eps_w += (wi ** 2) * (Ci_inv_J.T @ sig_cov[a_i] @ Ci_inv_J)
         B_w[a_i] += wi * (J_full.T @ Ci_inv_G)
         if has_zn and Zn_arr is not None:
@@ -241,7 +244,7 @@ def estimate_shared_source_alignment_uncertainty(
             if vr_sj.valid:
                 sigma_joint = vr_sj.matrix
                 max_c_seen = max(max_c_seen, vr_sj.cond)
-        elif method in ("wls_hc0", "wls_hc1", "wls_cluster"):
+        elif method in ("wls_hc0", "wls_hc1", "wls_hc2", "wls_hc3", "wls_cluster"):
             n_eff = float(np.sum(w))
             if (not has_zn) or n_eff <= float(dim_th + 1):
                 sig_emp = sig_aleat
@@ -250,6 +253,16 @@ def estimate_shared_source_alignment_uncertainty(
             elif method == "wls_hc1":
                 df_scale = n_eff / max(n_eff - float(dim_th), 1.0)
                 sig_emp = H_inv @ (df_scale * M_hc0) @ H_inv.T
+            elif method in ("wls_hc2", "wls_hc3"):
+                M_lev = np.zeros((dim_th, dim_th), dtype=float)
+                pwr = 1.0 if method == "wls_hc2" else 2.0
+                for i in range(N):
+                    if w[i] <= 1e-12:
+                        continue
+                    h_ii = float(np.trace(H_terms[i] @ H_inv)) / max(float(K), 1.0)
+                    h_clamped = float(np.clip(h_ii, 0.0, 0.85))
+                    M_lev += np.outer(scores_all[i], scores_all[i]) / ((1.0 - h_clamped) ** pwr)
+                sig_emp = H_inv @ M_lev @ H_inv.T
             else:  # "wls_cluster"
                 cs = max(int(cluster_size), 2)
                 n_cl = N // cs
@@ -669,6 +682,25 @@ def compute_log_loss(probs: np.ndarray, labels: np.ndarray, eps: float = 1e-6) -
     p = np.clip(np.asarray(probs, dtype=float), eps, 1.0 - eps)
     y = np.asarray(labels, dtype=float)
     return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log(1.0 - p)))
+
+
+def compute_calibration_slope_intercept(probs: np.ndarray, labels: np.ndarray, eps: float = 1e-5) -> Dict[str, float]:
+    """Fit logistic recalibration logit(P(y=1|p)) = intercept + slope * logit(p).
+    Ideal calibration: intercept == 0.0, slope == 1.0 (slope < 1 indicates overconfidence)."""
+    p = np.clip(np.asarray(probs, dtype=float), eps, 1.0 - eps)
+    y = np.asarray(labels, dtype=float)
+    if len(p) < 4 or np.all(y == y[0]):
+        return {"cal_intercept": 0.0, "cal_slope": 1.0}
+    lp = np.log(p / (1.0 - p))
+    X = np.column_stack([np.ones_like(lp), lp])
+
+    def _nll(theta: np.ndarray) -> float:
+        z = np.clip(X @ theta, -20.0, 20.0)
+        q = 1.0 / (1.0 + np.exp(-z))
+        return -float(np.mean(y * np.log(np.clip(q, 1e-9, 1.0)) + (1.0 - y) * np.log(np.clip(1.0 - q, 1e-9, 1.0)))) + 1e-4 * float(np.sum((theta - np.array([0.0, 1.0])) ** 2))
+
+    res = minimize(_nll, np.array([0.0, 1.0], dtype=float), method="BFGS")
+    return {"cal_intercept": round(float(res.x[0]), 4), "cal_slope": round(float(res.x[1]), 4)}
 
 
 def brier_murphy_decomposition(probs: np.ndarray, labels: np.ndarray, n_bins: int = 5) -> Dict[str, float]:

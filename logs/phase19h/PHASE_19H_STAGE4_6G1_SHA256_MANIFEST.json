@@ -1,0 +1,19 @@
+{
+  "audit_id": "CSP-P19H-S4_6G1-A001",
+  "stage": "Phase 19H Stage 4.6G.1 \u2014 Independent Mathematical & Implementation Red-Team Audit",
+  "primary_verdict": "C \u2014 REVISION REQUIRED",
+  "source_modifications": 0,
+  "seeds_consumed": 0,
+  "artifacts": {
+    "reports/phase19h/stage4_6g1/PHASE_19H_STAGE4_6G1_INDEPENDENT_AUDIT.md": "cd46ae0d0a610880874bd8a1010ae80c7a5a36d0eb7371c6abfcdc18c73b6cfe",
+    "reports/phase19h/stage4_6g1/MATHEMATICAL_VALIDITY_LEDGER.md": "7b62acbf0f056e8912e22a431522d857a96ea345e2675a39d1c51b78bcde163f",
+    "reports/phase19h/stage4_6g1/CALIBRATION_AND_CONFORMAL_GUARANTEE_LEDGER.md": "2561155816da34c1ced5e579cd8b36801fe08809bdcd479d84478fee089a4758",
+    "reports/phase19h/stage4_6g1/GEOMETRY_IDENTIFIABILITY_AUDIT.md": "64ef7ea078a823c2b19f224de0f1aee8c3da1f3d4a5fb6a3952f29263a91e83a",
+    "reports/phase19h/stage4_6g1/DWB_ICM_VALIDITY_AUDIT.md": "47438ec2b22df7c197830ed184b8fc552ae8efdbffe08e8c1751917671f13e40",
+    "reports/phase19h/stage4_6g1/DECISION_STATE_TRANSITION_AUDIT.md": "b3a29f9de9a0ffab7941f2a3e4460a043c117639af031dd6fc97227d9f2c3cfc",
+    "reports/phase19h/stage4_6g1/TEST_QUALITY_AND_COVERAGE_AUDIT.md": "290aec9c04ce11b20b466dd59d5e327438f20f7ebe5d4a80119c0e58ac49a54f",
+    "reports/phase19h/stage4_6g1/ARTIFACT_PRESERVATION_LEDGER.md": "eef77638251ef65cb2d266e9771c6914099f6d9cb385d5529022647ff3dc6a0a",
+    "reports/phase19h/stage4_6g1/UNRESOLVED_QUESTIONS_AND_REQUIRED_RECONSTRUCTIONS.md": "6b2fb6d84a3c51083a8dd864ee2c29dbfe2b3fc68684e1b29a791a25bc122efd",
+    "docs/CSP-P19H-S4_6G1-A001.docx": "64b0e845d98b225c73cc50e30dbf819849d582aa5c6435510bbfbecc0a772886"
+  }
+}
