@@ -1,0 +1,78 @@
+{
+  "phase": "19H Stage 4 Final Confirmatory Validation",
+  "evaluated_utc": "2026-12-03T23:35:39.306444+00:00",
+  "branch": "feature/phase-19h-stage4-confirmatory",
+  "raw_results_file": "logs/phase19h/p19h_stage4_confirmatory_results.json",
+  "raw_results_sha256": "4006c5ba3f5a9c0b8dd5136043105b0a44da84ae6b1504bcb7fba864899ff605",
+  "confirmatory_seeds_consumed": 880,
+  "overall_verdict": "FAIL_DO_NOT_PROMOTE",
+  "primary_met_count": 3,
+  "primary_total": 5,
+  "hard_safety_gate_met": true,
+  "primary_holm5_pvalues": {
+    "S4-H4": 0.0,
+    "S4-H2": 0.0,
+    "S4-H5": 0.0006,
+    "S4-H1": 0.040396,
+    "S4-H3": 0.040396
+  },
+  "primary_verdicts": {
+    "S4-H1": "MET",
+    "S4-H2": "MET",
+    "S4-H3": "NOT MET",
+    "S4-H4": "MET",
+    "S4-H5": "NOT MET"
+  },
+  "primary_subcriteria": {
+    "S4-H1": {
+      "ratios_ok": true,
+      "covs_ok": true,
+      "psd_ok": true,
+      "reml_holm5_ok": true,
+      "shared_var_monotonic": true
+    },
+    "S4-H2": {
+      "mcnemar_holm5_ok": true,
+      "fp_caps_ok": true,
+      "recall_ok": true,
+      "n10": 23,
+      "n01": 0,
+      "p_one_sided": 1.1920928955078125e-07
+    },
+    "S4-H3": {
+      "all_5_shifts_ece_le_006": false,
+      "ece_holm5_ok": true,
+      "core_metrics_ok": true,
+      "mondrian_cov_ge_090": true,
+      "failing_shifts": {
+        "pi_0.30": 0.0634,
+        "pi_0.50": 0.07
+      }
+    },
+    "S4-H4": {
+      "per_arm_ok": true,
+      "agg_c7_c7b_N120_k": 1,
+      "agg_c7_c7b_cp98_33": 0.01999,
+      "agg_all3_N120_k": 1,
+      "agg_all3_cp98_33": 0.01336,
+      "harmful_transfers_total": 0
+    },
+    "S4-H5": {
+      "scratch_superior_holm5_ok": true,
+      "per_cond_no_drop_gt_3": false,
+      "cvar20_non_degrading": false,
+      "worst_cond_delta": [
+        "C3_dyn_only",
+        -3.521
+      ],
+      "cvar20_delta": -1.974
+    }
+  },
+  "secondary_verdicts": {
+    "S4-S1_cluster_c_alt_generalization": "NOT MET (ratio 38.5x-61.6x, cov95 0.049-0.052; see Failure Analysis)",
+    "S4-S2_low_N_recall_profile": "REPORTED (C2_exp_205: 0.17/0.64/0.89; C6_combined: 0.14/0.34/0.44)",
+    "S4-S3_heavy_wall_clipping": "REPORTED (clip_frac=52.35%, psd_rate=100%)",
+    "S4-S4_nonlinear_misspec_detection": "NOT MET (14% detection vs >=80% target)",
+    "S4-S5_extreme_base_rate_calibration": "REPORTED (pi=0.15 ECE=0.0235 Brier=0.0445; pi=0.85 ECE=0.0344 Brier=0.0745)"
+  }
+}

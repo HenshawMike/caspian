@@ -1,0 +1,48 @@
+{
+  "phase": "19H Stage 4.6A Independent Mathematical Red-Team Audit of Caspian-UCD",
+  "generated_utc": "2026-12-04T01:12:49.912062+00:00",
+  "branch": "research/phase-19h-stage4-6-first-principles",
+  "decision_gate": "B \u2014 REVISION REQUIRED",
+  "prior_manifests_intact": {
+    "stage3_1": "14/14",
+    "stage4": "22/22",
+    "stage4_4": "13/13",
+    "stage4_5": "12/12",
+    "stage4_6": "14/14"
+  },
+  "reserved_seeds_32001_32100_consumed": 0,
+  "artifacts": {
+    "reports/phase19h/PHASE_19H_STAGE4_6A_GAUGE_INVARIANT_AUDIT.md": {
+      "sha256": "20d35955d5143af999bfedb859577d00d1b60d78f9b9e2bd81ce0899bfc0afad",
+      "bytes": 4166
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_6A_ICM_VALIDITY_AUDIT.md": {
+      "sha256": "4341bf0dc336d747834a6974332daf7dd6fce1f2553a4b37fed5d8c2b502fcc6",
+      "bytes": 4803
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_6A_CALIBRATION_CONFORMAL_AUDIT.md": {
+      "sha256": "f4849fa7b0993d3ccc782b012a36142c276d9ade2546ed69824796acd6355fac",
+      "bytes": 3681
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_6A_DECISION_SAFETY_AUDIT.md": {
+      "sha256": "9c5eb9ba4e218f43681423ba80948ff8ab0ef67dd7bea8db9c4a6e586ff7bbb6",
+      "bytes": 4453
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_6A_COMPUTATIONAL_AUDIT.md": {
+      "sha256": "7e102d30a9becab17aff07e07d45740e31423d0d2cb6e7b4f0669e3ed2795f9d",
+      "bytes": 2505
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_6A_COUNTEREXAMPLES.md": {
+      "sha256": "1262f5c02cea7ebd01058a309e53d8202af8fa0ffbc96e23d49c114790ea49a1",
+      "bytes": 3482
+    },
+    "reports/phase19h/PHASE_19H_STAGE4_6A_ARCHITECTURE_VERDICT.md": {
+      "sha256": "b82a1efef707d12c36d4f2d963b182b66480f5fe9ad59a6377b2710ff9e64555",
+      "bytes": 6593
+    },
+    "docs/CSP-P19H-S4_6A-E001.docx": {
+      "sha256": "8e01f2328342d739c619496d10c9a444b7dbb9990c548f70349b9a25df386d8e",
+      "bytes": 38481
+    }
+  }
+}

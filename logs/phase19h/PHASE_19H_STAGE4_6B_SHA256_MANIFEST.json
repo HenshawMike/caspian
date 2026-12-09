@@ -1,0 +1,67 @@
+{
+  "phase": "19H Stage 4.6B First-Principles Reconstruction & Mathematical Closure",
+  "generated_utc": "2026-12-04T01:29:24.879615+00:00",
+  "branch": "research/phase-19h-stage4-6-first-principles",
+  "decision_gate": "A. MATHEMATICALLY DEFENSIBLE \u2014 proceed to implementation and falsification design",
+  "reconstructed_architecture": "Caspian-MinUCD",
+  "prior_6_manifests_intact": true,
+  "reserved_seeds_32001_32100_consumed": 0,
+  "artifacts": {
+    "reports/phase19h/stage4_6b/FIRST_PRINCIPLES_PROBLEM_FORMULATION.md": {
+      "sha256": "8fbde6a8c262ef2d75ad7728303c3cc0493522ed383aafbbe9af600e852cbf4e",
+      "bytes": 4552
+    },
+    "reports/phase19h/stage4_6b/MATHEMATICAL_FOUNDATIONS.md": {
+      "sha256": "5bb0ba5e7a91cdfd99786232addc5c800e3a706f40e0804af1e791ea878739ab",
+      "bytes": 3415
+    },
+    "reports/phase19h/stage4_6b/STRUCTURAL_IDENTIFIABILITY_REVIEW.md": {
+      "sha256": "697a2a91266a0319bdd500e4a76f7b6075c28277fd813b9f502c82b81ec273b5",
+      "bytes": 2801
+    },
+    "reports/phase19h/stage4_6b/NONLINEAR_ADEQUACY_DERIVATION.md": {
+      "sha256": "7bcf583bcae246d6ccae4c550c8a0255e2cd1ae9cf4cee650a9e887fda9e9ca6",
+      "bytes": 3359
+    },
+    "reports/phase19h/stage4_6b/UNIFIED_DECISION_THEORY.md": {
+      "sha256": "15e0ca4362af6cfc2f8e56fab31100bcb0203e9bf7a631bf76df539ed90b9ecc",
+      "bytes": 3596
+    },
+    "reports/phase19h/stage4_6b/CALIBRATION_AND_CONFORMAL_FOUNDATIONS.md": {
+      "sha256": "6cabb740482e7e6d3c0e8b0f94d0d8e6751bc1dc1034714b2a0a03496cf6b372",
+      "bytes": 2630
+    },
+    "reports/phase19h/stage4_6b/COMPUTATIONAL_COMPLEXITY_REVIEW.md": {
+      "sha256": "825ee145dc9b7d334c5e476eb7558e6aa505d5fb06491f9c2f684003e6fb2c44",
+      "bytes": 2190
+    },
+    "reports/phase19h/stage4_6b/ARCHITECTURE_RECONSTRUCTION.md": {
+      "sha256": "8cf5c5960e4cbe399b2d59a94776933210d01e106640d3871c2db40b6b3ebbd2",
+      "bytes": 2559
+    },
+    "reports/phase19h/stage4_6b/ARCHITECTURE_COMPARISON.md": {
+      "sha256": "47eee86c98c31ffc9f522e0e708ac7164233ecf46d3f4be9ab3913788a18f58c",
+      "bytes": 2222
+    },
+    "reports/phase19h/stage4_6b/COUNTEREXAMPLES_AND_FAILURE_MODES.md": {
+      "sha256": "7c104807ccf201b3939d4dbf3df10b758303880802c5f870f2f185388de910b7",
+      "bytes": 3874
+    },
+    "reports/phase19h/stage4_6b/INDEPENDENT_RED_TEAM_REVIEW.md": {
+      "sha256": "64a09497872a1ee1048d7b8b991526100c910404dd0ce4ea4cd6f3064d35d919",
+      "bytes": 3328
+    },
+    "reports/phase19h/stage4_6b/MATHEMATICAL_CLAIMS_LEDGER.md": {
+      "sha256": "8ed85bddc45b4361314abb80f9ebde6d81094823594b126ec1e29f35a16965fa",
+      "bytes": 2636
+    },
+    "reports/phase19h/stage4_6b/FINAL_ARCHITECTURAL_RECOMMENDATION.md": {
+      "sha256": "0d35bad709dc7d26394c7da30c731347b8f4ea34fc9bc779ffdc84901f1030d0",
+      "bytes": 3375
+    },
+    "docs/CSP-P19H-S4_6B-E001.docx": {
+      "sha256": "7d0be6bdc2a59a923ea2656d509a936d621e537e117921b98eb51715b7687847",
+      "bytes": 38329
+    }
+  }
+}

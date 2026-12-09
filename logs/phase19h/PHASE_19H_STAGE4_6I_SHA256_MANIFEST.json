@@ -1,0 +1,13 @@
+{
+  "document_id": "CSP-P19H-S4_6I-E001",
+  "seeds_consumed": "42001-42150",
+  "artifacts": {
+    "models/caspian_min_ucd_e.py": "d46bde9052368d98fc59e9ccf9f6252e1729f44cf638ae1720c4894a3c80bf72",
+    "tests/test_caspian_min_ucd_e.py": "41732e339816be7386c3e2a594c78f055f2ca6a059d5a24dd85afa9fd7f26901",
+    "experiments/phase19h_stage4_6i_falsification.py": "ee417b276a296c4e147a5b87578348cd62ae2fbc5d012b24197c781ad54d1f24",
+    "logs/phase19h/p19h_stage4_6i_falsification_results.json": "24358425b5d32e9afe02713f40dbd3b34f4181623bd1e2bbc19a68d1027d4ffa",
+    "reports/phase19h/stage4_6i/PHASE_19H_STAGE4_6I_PREREGISTRATION.md": "125a04d2a428efd489dedec33225caee8fc50d42b9e2cad30b2a400966c34f7e",
+    "reports/phase19h/stage4_6i/STAGE4_6I_EMPIRICAL_REPORT.md": "004317ec5d17ea9f7cdb57fa9d5b2a25b18ed6ac0c7ea3957cc83442915b68a9",
+    "docs/CSP-P19H-S4_6I-E001.docx": "f447740c3fa50469444e0372481b8b4faacbd3a42adaf6994dd73cd082212a83"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "phase": "19H Stage 3.1",
+  "title": "Targeted Statistical Resolution and Independent Robustness Investigation",
+  "generated_utc": "2026-12-03T21:36:39.668008+00:00",
+  "branch": "feature/phase-19h-uncertainty-adequacy",
+  "base_head": "b4d485e1b564b1ffe28f3cff7530b2e89b898528",
+  "frozen_19g_commit": "dcc4d68c68e83c977cb8e8c8bb19084e1ae772a6",
+  "stage3_confirmatory_intact": true,
+  "confirmatory_seeds_reused": 0,
+  "pytest_regression": "62 passed (Phase 19-19H suite)",
+  "ast_semantic_firewall": "PASS (0/22 violations)",
+  "verdict": "PASS",
+  "artifacts": {
+    "logs/phase19h/p19h_stage3_confirmatory_results.json": {
+      "sha256": "30d767febdf7e0b26e8fdce4f5c6783f3d130198a8847e6c204ff66d9d5bdce7",
+      "bytes": 27624
+    },
+    "logs/phase19h/PHASE_19H_STAGE3_SHA256_MANIFEST.json": {
+      "sha256": "0b41a0b9501b183f7568bba0ff6a48b0e38e94e3dc2378a1b466bb8267810e6f",
+      "bytes": 1868
+    },
+    "docs/CSP-P19H-S3-E001.docx": {
+      "sha256": "3031ae8caba5d0c56ad384e665faa926f3f742ca73a3cb047178447e45b89475",
+      "bytes": 38567
+    },
+    "models/uncertainty_adequacy.py": {
+      "sha256": "e01fb99d14b9022cf09ad262c6b2b8bb6456756dead2f52782940d9470f67f67",
+      "bytes": 54564
+    },
+    "tests/test_phase19h.py": {
+      "sha256": "a348e27dacaf8985264247a18eb573990eb9aee04f942e5856627e687b81a585",
+      "bytes": 21664
+    },
+    "experiments/phase19h_stage3_1_investigations.py": {
+      "sha256": "591254c1344a52b7a9ae7e53db145a3e87a77430019a4697896c9e0b526643c6",
+      "bytes": 28859
+    },
+    "reports/phase19h/PHASE_19H_STAGE3_1_RESEARCH_PLAN.md": {
+      "sha256": "f318f87280274557b952b631940308db17f54aa1829a40547558a3633acd1ebe",
+      "bytes": 3842
+    },
+    "reports/phase19h/PHASE_19H_STAGE3_1_MATHEMATICAL_ANALYSIS.md": {
+      "sha256": "0bd4f742a3a5a7ccfe581dffa7b3421980db3def358e7defd5574357657b8f3f",
+      "bytes": 5592
+    },
+    "reports/phase19h/PHASE_19H_STAGE3_1_EXPERIMENT_REPORT.md": {
+      "sha256": "04eb35c6e64bde6105955a7272b177ecb976ad95a54fee1aa10b202e143afaac",
+      "bytes": 12893
+    },
+    "reports/phase19h/PHASE_19H_STAGE3_1_FAILURE_ANALYSIS.md": {
+      "sha256": "69626e33589cd32ec1e7838e25c8755eae228af3f3c7845549aa8a89929f31f3",
+      "bytes": 5962
+    },
+    "reports/phase19h/PHASE_19H_STAGE3_1_FINAL_RECOMMENDATION.md": {
+      "sha256": "555b90cc7e1d0d3ea94421b83f83f383f453ffb510208b4aecff529ec2297d0b",
+      "bytes": 6442
+    },
+    "docs/phase19h/PHASE_19H_REVISED_EXPERIMENT_REGISTRY.md": {
+      "sha256": "17fd7ff46275dba6039ffc91f2c1292772f7d07630e115a83b2afe22ebb2271f",
+      "bytes": 16755
+    },
+    "logs/phase19h/p19h_stage3_1_exploratory_results.json": {
+      "sha256": "b35abb8f8908ae20cf60c78335c659cdca57680ee956fe91986afc1cd97d07fb",
+      "bytes": 32464
+    },
+    "docs/CSP-P19H-S3_1-E001.docx": {
+      "sha256": "e8d4cba615801a8bb2d070b254395d377bb0353365ed662a983a0ea13272ca00",
+      "bytes": 40228
+    }
+  }
+}

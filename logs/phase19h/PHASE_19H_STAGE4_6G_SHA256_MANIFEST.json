@@ -1,0 +1,14 @@
+{
+  "stage": "Phase 19H Stage 4.6G \u2014 Caspian-MinUCD-D Isolated Implementation",
+  "seeds_consumed": 0,
+  "tests_passed": "102/102 (76 new + 26 regression)",
+  "artifacts": {
+    "models/caspian_min_ucd_d.py": "45cd5512a7ddfaf9d5972c3236a82bdef5fadb5cfec13f069342c67a3e143b13",
+    "tests/test_caspian_min_ucd_d.py": "2e31eb8b5ddcce7c9d86cc212e68f5c8b37acf6f5677d417b3e658e50967a0a8",
+    "reports/phase19h/stage4_6g/PHASE_19H_STAGE4_6G_IMPLEMENTATION_CONTRACT.md": "e34662989246ad92dae788217d5015cf6e7c2b2837693eb85baf4c9292c929f8",
+    "reports/phase19h/stage4_6g/PHASE_19H_STAGE4_6G_IMPLEMENTATION_REPORT.md": "e2dba1351994a61c97bcb0289c56f3ed335924180098add1f071fa32c8394564",
+    "reports/phase19h/stage4_6g/PHASE_19H_STAGE4_6G_TEST_REPORT.md": "a4c07d5510a6f79ab9d021f7655252e4130730a9a7c920582ab1dd8b7d2e1ffe",
+    "reports/phase19h/stage4_6g/PHASE_19H_STAGE4_6G_LIMITATIONS.md": "a0128f228b16a72f649097a226c605d34005b7c0e2f959ebaa722700e68e3415",
+    "docs/CSP-P19H-S4_6G-E001.docx": "fcbed39e0ffc5e40e9c7bd4bbf61736deb77c36f2f3d70b80fe343279ce755e2"
+  }
+}

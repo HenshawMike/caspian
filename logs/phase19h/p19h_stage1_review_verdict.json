@@ -1,0 +1,114 @@
+{
+  "review_id": "CSP-P19H-STAGE1-INDEPENDENT-REVIEW-001",
+  "review_date": "2026-12-01",
+  "final_decision": "CONDITIONAL PASS",
+  "stage_2_authorized": false,
+  "read_only_verified": true,
+  "preservation_checks": {
+    "active_branch": "feature/phase-19h-uncertainty-adequacy",
+    "branch_verified": true,
+    "phase_19g_stage_d_commit": "2fc42b487e3efeed19b1b43b0ce2d3ce7e9005ee",
+    "phase_19g_untouched": true,
+    "frozen_model_base_commit": "dcc4d68c68e83c977cb8e8c8bb19084e1ae772a6",
+    "frozen_model_base_verified": true,
+    "stage_d_raw_json_sha256": "091e14b998bf1296e8adf709991af1928303744594f772578e1bccbb5340dfa4",
+    "stage_d_raw_json_sha256_verified": true,
+    "tracked_file_diff_lines": 0
+  },
+  "classification_counts": {
+    "VERIFIED": 13,
+    "SUPPORTED": 2,
+    "REQUIRES_CLARIFICATION": 8,
+    "MATHEMATICAL_ERROR": 1,
+    "METHODOLOGICAL_ERROR": 8,
+    "UNTESTED_ASSUMPTION": 3
+  },
+  "reviews": {
+    "review_a_shared_source_uncertainty": {
+      "findings": [
+        {"id": "A-1", "classification": "VERIFIED", "summary": "Block-structured joint covariance V = R + G Sigma_Theta G^T and O(1/N) collapse of Phase 19G i.i.d. Fisher."},
+        {"id": "A-2", "classification": "VERIFIED", "summary": "Proposition A3 (WLS sandwich) and Proposition A4 (marginal Schur bound) verified via M=20000 toy MC (Sig_19G < Sig_marg < Sig_sand) plus alpha-scale invariance and Safeguard C preservation."},
+        {"id": "A-3", "classification": "REQUIRES_CLARIFICATION", "summary": "Exact column-major Jacobian is G_i = Q_epi^T (I_K kron psi_i^T), matching cov_trans[a,k]."},
+        {"id": "A-4", "classification": "METHODOLOGICAL_ERROR", "summary": "Proposition A3 assumes converged WLS with w_i in {0,1}, whereas actual ECM uses soft responsibilities r_{i,0} in [0,1] (0% converged at max_iters=2) and final compatibility calls estimate_alignment_uncertainty with weights=None."},
+        {"id": "A-5", "classification": "REQUIRES_CLARIFICATION", "summary": "Marginal Fisher inverse (Sigma_Theta^-1 + G^T R^-1 G)^-1 is singular at cov_trans=0; must use Cholesky-factored Woodbury form."},
+        {"id": "A-6", "classification": "UNTESTED_ASSUMPTION", "summary": "Zero source bias (b_i = 0) and first-order linearization around theta* remain untested until Exp-A nested ANOVA."}
+      ]
+    },
+    "review_b_source_geometry_bias": {
+      "findings": [
+        {"id": "B-1", "classification": "VERIFIED", "summary": "Propositions B1 (src_sigma_bnd lacks bias/orientation terms), B2 (hypercube support h = b ||R u_k||_1), and B3 (z_expand FPR -> 1 under bias > 2*sigma_eff^inf; E[X|X>2]=2.3732)."},
+        {"id": "B-2", "classification": "REQUIRES_CLARIFICATION", "summary": "Dimensionality scaling ||R u_k||_1 = cos(phi) + sqrt(K-1)*sin(phi) (O(sqrt(K)) growth) and additive sensor observation noise (sigma_obs > 0) are omitted."},
+        {"id": "B-3", "classification": "UNTESTED_ASSUMPTION", "summary": "Candidate (a) sigma_geo lacks an oracle-free mathematical estimator for U_box orientation uncertainty."},
+        {"id": "B-4", "classification": "UNTESTED_ASSUMPTION", "summary": "O(K) hypercube model and Candidates (a)/(b) do not generalize to non-orthogonal polytopes, ellipsoids, or non-convex constraints."}
+      ]
+    },
+    "review_c_probability_calibration": {
+      "findings": [
+        {"id": "C-1", "classification": "VERIFIED", "summary": "Score taxonomy, moving null of max_z with N, and 0.50 abstention imputation distortion (abstained positive rate 0.200 -> 0.149 -> 0.048)."},
+        {"id": "C-2", "classification": "METHODOLOGICAL_ERROR", "summary": "Omits Log Loss (NLL) alongside Brier score and omits a minimum coverage floor on covered ECE."},
+        {"id": "C-3", "classification": "METHODOLOGICAL_ERROR", "summary": "Unadjusted discriminative calibrators fail under base-rate shift (27-32% C1-C7b vs 50% U1/U2); 2D isotonic risks overfitting on 20 exploratory sources; C4_conformal_p lacks calibration split and Mondrian conditioning."}
+      ]
+    },
+    "review_d_abstention_decision_theory": {
+      "findings": [
+        {"id": "D-1", "classification": "VERIFIED", "summary": "C5 35th-percentile wall-clipping failure (p_a > 0.65) and 5/8 downstream utility masking in TransferDecisionEngine."},
+        {"id": "D-2", "classification": "METHODOLOGICAL_ERROR", "summary": "Model misspecification is not distinguished from dynamics/boundary uncertainty, and insufficient evidence is conflated with genuine incompatibility under one boundary_status label."},
+        {"id": "D-3", "classification": "METHODOLOGICAL_ERROR", "summary": "P19H-H6 relies on aggregate 8-condition utility without a per-condition non-regression or worst-seed CVaR/tail guard."},
+        {"id": "D-4", "classification": "REQUIRES_CLARIFICATION", "summary": "ops_env.py C5 restart artifact (restarts in [-1.2,1.2]^4 vs state_bound=1.15, 15.7% out-of-box) must be separated from valid interior-to-wall clipping."}
+      ]
+    },
+    "review_e_external_validity": {
+      "findings": [
+        {"id": "E-1", "classification": "VERIFIED", "summary": "Exact Wilson and Clopper-Pearson bounds for 0/n (0/75 Wilson=0.04872, CP=0.04800) and enumeration of Stage D H7 idealizations."},
+        {"id": "E-2", "classification": "MATHEMATICAL_ERROR", "summary": "P19H-H7 claims 0/75 (or <=1/75) achieves 95% Wilson upper bound < 0.05; 1/75 actually yields Wilson=0.07173 > 0.05 (CP=0.07114)."},
+        {"id": "E-3", "classification": "METHODOLOGICAL_ERROR", "summary": "0/75 has only 47.1% power at 1% true FPR (22.0% at 2%); >=80% power at 1% requires n=150 (k<=2, Wilson=0.0472, power=80.9%); C7 and C7b share the same 75 source engrams without multiplicity correction."}
+      ]
+    }
+  },
+  "hypothesis_verdicts": {
+    "P19H-H1": {"classification": "SUPPORTED", "note": "Clarify REML vs MoM ANOVA and source-cluster-level permutation across 4 correlated faces."},
+    "P19H-H2": {"classification": "REQUIRES_CLARIFICATION", "note": "S=15 confirmatory sources has 23.1% single-axis sampling-noise risk on [0.80, 1.25]; increase to S=25-30."},
+    "P19H-H3": {"classification": "METHODOLOGICAL_ERROR", "note": "Reuses unit/exploratory split 7101-7150 as confirmatory acceptance criterion."},
+    "P19H-H4": {"classification": "REQUIRES_CLARIFICATION", "note": "Omits C4_rew_only, leaves state_bound=2.05 environment underspecified, tests 9 simultaneous cells."},
+    "P19H-H5": {"classification": "METHODOLOGICAL_ERROR", "note": "Omits Log Loss (NLL) and minimum coverage floor; no shift calibration criterion."},
+    "P19H-H6": {"classification": "METHODOLOGICAL_ERROR", "note": "Aggregate utility masks per-condition regressions; add per-condition and CVaR tail guard."},
+    "P19H-H7": {"classification": "MATHEMATICAL_ERROR", "note": "1/75 violates Wilson < 0.05 (0.07173); 0/75 has 47.1% power at p=0.01; seed 555 collides with Phase 7-8 logs."},
+    "P19H-H8": {"classification": "REQUIRES_CLARIFICATION", "note": "Specify MC replicate count M >= 2000 and target budget N=120 at Step 1."}
+  },
+  "seed_governance_audit": {
+    "total_repo_json_logs_scanned": 40,
+    "phase19_logs_overlaps": 0,
+    "full_repo_overlaps": [
+      {
+        "split": "conf_h2",
+        "range": "551-625",
+        "overlapping_seeds": [555],
+        "prior_files": [
+          "logs/phase7_e004_results.json",
+          "logs/phase7_e005_results.json",
+          "logs/phase7_e005_r2_results.json",
+          "logs/phase8_e002_results.json"
+        ]
+      }
+    ],
+    "confirmatory_isolation_verified": true,
+    "classification": "METHODOLOGICAL_ERROR"
+  },
+  "required_corrections_before_stage_2": [
+    "Fix P19H-H7 mathematical contradiction (remove '<=1/75' or increase n=150 with k<=2 for 80.9% power at p=0.01) and adjust for C7/C7b/U3 multiplicity.",
+    "Shift conf_h2 range away from seed 555 (verify against all logs/**/*.json) and assign disjoint confirmatory synthetic seeds for P19H-H3 (do not reuse 7101-7150).",
+    "Increase conf_nested_src from S=15 to S=25-30 for P19H-H2.",
+    "Lock Part A Jacobian G_i = Q_epi^T (I_K kron psi_i^T), Cholesky Woodbury form for I_marg, and actual ECM weight evaluation (r_{i,0} vs weights=None vs conv_10).",
+    "Specify oracle-free orientation uncertainty estimator for Part B Candidate (a) and document O(sqrt(K)) dimensionality scaling and noiseless-observation scope.",
+    "Add Log Loss (NLL), minimum coverage floor, prior-odds separation, low-DOF parametric calibrators, and split-conformal Mondrian specification to Exp-C and P19H-H5.",
+    "Add C4_rew_only and formal expansion environment spec to P19H-H4; add per-condition non-regression and CVaR tail guard to P19H-H6.",
+    "Specify MC replicate count M >= 2000 and Step 1 budget N=120 in P19H-H8.",
+    "Define cross-hypothesis primary-vs-secondary hierarchy and multiplicity plan across P19H-H1..H8."
+  ],
+  "deliverables": [
+    "reports/phase19h/PHASE_19H_STAGE1_INDEPENDENT_REVIEW.md",
+    "reports/phase19h/PHASE_19H_MATHEMATICAL_REVIEW.md",
+    "reports/phase19h/PHASE_19H_HYPOTHESIS_REVIEW.md",
+    "logs/phase19h/p19h_stage1_review_verdict.json"
+  ]
+}

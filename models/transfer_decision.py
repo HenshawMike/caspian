@@ -60,6 +60,13 @@ class TransferDecisionEngine:
         use_constraint_inference: bool = False,
         compatibility_gated_constraint_inference: bool = False,
         constraint_mechanism: str = "m5",
+        use_probabilistic_diagnostics: bool = False,
+        prob_iterative_em: bool = False,
+        prob_propagate_uncertainty: bool = True,
+        prob_em_max_iters: int = 3,
+        prob_em_conv_stop: bool = True,
+        prob_constraint_mode: str = "combined",
+        prob_dirichlet_alpha: float = 1.02,
     ):
         self.n_cv_folds = int(n_cv_folds)
         self.w_dyn = float(w_dyn)
@@ -71,6 +78,13 @@ class TransferDecisionEngine:
         self.use_constraint_inference = bool(use_constraint_inference)
         self.compatibility_gated_constraint_inference = bool(compatibility_gated_constraint_inference)
         self.constraint_mechanism = str(constraint_mechanism)
+        self.use_probabilistic_diagnostics = bool(use_probabilistic_diagnostics)
+        self.prob_iterative_em = bool(prob_iterative_em)
+        self.prob_propagate_uncertainty = bool(prob_propagate_uncertainty)
+        self.prob_em_max_iters = int(prob_em_max_iters)
+        self.prob_em_conv_stop = bool(prob_em_conv_stop)
+        self.prob_constraint_mode = str(prob_constraint_mode)
+        self.prob_dirichlet_alpha = float(prob_dirichlet_alpha)
 
     @staticmethod
     def _clone_wm(
@@ -247,7 +261,48 @@ class TransferDecisionEngine:
             rew_shift = bool(rho_rew > 12.0)
 
         # --- 4. Boundary-Constraint Invariant (rho_bnd) ---
-        if self.compatibility_gated_constraint_inference:
+        if self.use_probabilistic_diagnostics:
+            # Phase 19G Stage B/C: Unified Probabilistic Diagnostics (Ablation B, C, or D)
+            from models.probabilistic_diagnostics import (
+                compare_constraints_probabilistic,
+                evaluate_probabilistic_compatibility,
+                run_iterative_probabilistic_inference,
+            )
+            if self.prob_iterative_em:
+                em_rep = run_iterative_probabilistic_inference(
+                    src_dyn, Z_t_diag, A_t, Z_n_diag, Q_diag, c_diag,
+                    repr_shift=repr_shift,
+                    max_iters=self.prob_em_max_iters,
+                    convergence_stopping=self.prob_em_conv_stop,
+                    propagate_uncertainty=self.prob_propagate_uncertainty,
+                    X_obs=X_next,
+                    min_compat_frac=self.min_compat_frac,
+                    ridge_lambda=0.0,
+                    constraint_mode=self.prob_constraint_mode,
+                    fix_inner_align_cov=True,
+                    dirichlet_alpha=self.prob_dirichlet_alpha,
+                )
+                Q_diag, c_diag = em_rep.Q_final, em_rep.c_final
+                f_compat = float(em_rep.compat_report.f_compat_prob)
+                prob_bnd = em_rep.constraint_report
+            else:
+                prob_compat = evaluate_probabilistic_compatibility(
+                    src_dyn, Z_t_diag, A_t, Z_n_diag, Q_diag, c_diag,
+                    repr_shift=repr_shift, min_compat_frac=self.min_compat_frac,
+                    ridge_lambda=1e-2,
+                    propagate_alignment_uncertainty=self.prob_propagate_uncertainty,
+                    X_obs=X_next,
+                )
+                f_compat = float(prob_compat.f_compat_prob)
+                prob_bnd = compare_constraints_probabilistic(
+                    src_dyn, Z_t_diag, A_t, Z_n_diag, Q_diag, c_diag, prob_compat,
+                    constraint_mode=self.prob_constraint_mode,
+                )
+            boundary_status = str(prob_bnd.decision)
+            boundary_reason = str(prob_bnd.reason)
+            bnd_shift = bool(boundary_status == "CHANGED")
+            rho_bnd = float(prob_bnd.max_z_stat)
+        elif self.compatibility_gated_constraint_inference:
             # Phase 19F Stage F (M6): Compatibility-Gated Constraint Inference.
             # Enforces structural identifiability precondition using boundary-robust interior
             # dynamics compatibility (prevents boundary tightening from falsely triggering

@@ -1,0 +1,15 @@
+{
+  "stage": "Phase 19H Stage 4.6E \u2014 Independent Preregistration Audit & 10-Case Empirical Falsification",
+  "verdict": "C \u2014 REVISION REQUIRED",
+  "seeds_consumed": "32001-32100 (100 exploratory seeds, 0 confirmatory overlap)",
+  "artifacts": {
+    "reports/phase19h/stage4_6e/PREREGISTRATION_AUDIT.md": "a9dc30a109be64b09877a9fe166808ad8c351bc27c84b58da2ee9515cd37d12f",
+    "reports/phase19h/stage4_6e/STATISTICAL_ANALYSIS.md": "ff6c0287608200148eb8d37a976e376bb1b702992e921952dcd99c292d87b8ac",
+    "reports/phase19h/stage4_6e/FAILURE_ANALYSIS.md": "2890f5d99073b478b04caecb4c6dd8cbc087a7c2845e6e99eadda698e5a79c86",
+    "reports/phase19h/stage4_6e/PERFORMANCE_AND_REPRODUCIBILITY_REPORT.md": "9306ebad50fa7006e8497b567411e6b2941f168b8bdf376cb126217af4d8727c",
+    "reports/phase19h/stage4_6e/INDEPENDENT_FINAL_VERDICT.md": "d19a8af894f05f66ebaa683d55607cd1c24a6ccf95f067ca61f59ff1229d8b9d",
+    "experiments/phase19h_stage4_6d_falsification.py": "c3c9b6c9cb0d8d7acf5368c13893b06228c3652d38c0de4ce33ade97a5efb4c7",
+    "logs/phase19h/p19h_stage4_6e_falsification_results.json": "c1c8d1fd0eff8a31e8e77a9adfe82495350b007d69decda072d3af56765dd07a",
+    "docs/CSP-P19H-S4_6E-E001.docx": "65deaae7a7b783226964c03625e2df25d7c49ef2225c5674718001c26238b23e"
+  }
+}

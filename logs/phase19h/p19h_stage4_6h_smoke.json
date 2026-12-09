@@ -1,0 +1,10 @@
+{
+  "mode": "NON_CONFIRMATORY_SMOKE_TEST",
+  "smoke_seeds_used": [
+    49001
+  ],
+  "rows_generated": 12,
+  "deterministic_exact_match": true,
+  "all_safety_ok": true,
+  "runtime_seconds": 6.2
+}

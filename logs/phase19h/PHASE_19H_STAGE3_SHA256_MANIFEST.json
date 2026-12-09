@@ -1,0 +1,22 @@
+{
+  "phase": "19H_stage3_sha256_manifest",
+  "protocol_commit": "b4d485e",
+  "stage2_1_code_commit": "880e445",
+  "frozen_19g_base_commit": "dcc4d68c68e83c977cb8e8c8bb19084e1ae772a6",
+  "files": {
+    "logs/phase19g/p19g_stage_d_confirmatory_results.json": "091e14b998bf1296e8adf709991af1928303744594f772578e1bccbb5340dfa4",
+    "models/probabilistic_diagnostics.py": "1fac93ef0e785c50eca8513b011e347ac59b09636713b2615b043330059cf84e",
+    "models/world_model.py": "63d375b535e6ce6451a3a0f1276d15bf6c8b1538a4a043d1e59a27097b5abaab",
+    "models/transfer_decision.py": "aeeee163fbe462c0737ac7a821c95e0460ce695e3918fc9f49f9910a73109003",
+    "models/uncertainty_adequacy.py": "eb9c697e62170499ac10b7bb170c79da287628ee152738f09ccb301d713bf638",
+    "docs/phase19h/PHASE_19H_STAGE3_CONFIRMATORY_PROTOCOL.md": "e35562c6a2653d1b1717ec3f009855183f5dcd9cca0793aea0c16e1a8d4e882d",
+    "logs/phase19h/PHASE_19H_STAGE3_SEED_PROVENANCE.json": "8b0ebaecaacf69e40e3db8f30b677b8f668580496af05970497562b949445907",
+    "experiments/phase19h_stage3_confirmatory.py": "dcf86f86101176afe2e8eae130941077cf3e41ab344545e445782fb6814597c5",
+    "logs/phase19h/p19h_stage3_confirmatory_results.json": "30d767febdf7e0b26e8fdce4f5c6783f3d130198a8847e6c204ff66d9d5bdce7",
+    "docs/CSP-P19H-S3-E001.docx": "3031ae8caba5d0c56ad384e665faa926f3f742ca73a3cb047178447e45b89475",
+    "reports/phase19h/PHASE_19H_STAGE3_CONFIRMATORY_REPORT.md": "402bb8aa3c9d6a76e41c371b82b07cad4b5caf5d044dbdb84704ab9f3ea052d7",
+    "reports/phase19h/PHASE_19H_STAGE3_FAILURE_ANALYSIS.md": "c3e08b4746f8bb7572284b4148fb4ce70e58a4eb70017ca2d54fa49684b7c602",
+    "reports/phase19h/PHASE_19H_STAGE3_FINAL_VERDICT.md": "41414244d223683a8e57bf637eafbe2659611b25d835ce8d8757a7effe3fd13c",
+    "reports/phase19h/PHASE_19H_STAGE3_PROVENANCE_AUDIT.md": "d7d5efc3400a57e86773e545c73c3e150080607042403cd5605082d901efc24b"
+  }
+}

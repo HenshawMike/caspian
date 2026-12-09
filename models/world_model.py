@@ -61,6 +61,10 @@ class BayesianDynamicsEngram:
     b_basis: np.ndarray            # (1, K): snapshot of b_adapter
     sigma_cov_trans: np.ndarray    # (A, K, K): full rotated aleatoric transition noise covariance
     Q_epi: np.ndarray              # (K, K): cumulative orthogonal map from fit-time epistemic axes to current basis
+    src_face_contacts_lo: Optional[np.ndarray] = None     # (K,) active clipping contact count on lower face
+    src_face_contacts_hi: Optional[np.ndarray] = None     # (K,) active clipping contact count on upper face
+    src_face_contact_std_lo: Optional[np.ndarray] = None  # (K,) empirical std of clipped terminal values on lower face
+    src_face_contact_std_hi: Optional[np.ndarray] = None  # (K,) empirical std of clipped terminal values on upper face
 
 
 class CaspianWorldModel:
@@ -1066,6 +1070,27 @@ class CaspianWorldModel:
         dE_adj = dE_t + action_costs[A_t]
         _, cov_outcome, sig2_outcome, _ = self._eb_linear_posterior(Psi_R, dE_adj)
 
+        # Phase 19G Stage B: Record read-only source boundary contact counts & terminal spread per face
+        # (purely additive metadata; zero modification to dynamics or boundary point estimates)
+        Z_unc_meta = np.zeros_like(Z_next)
+        for a_m in range(A):
+            ia_m = np.where(A_t == a_m)[0]
+            if len(ia_m) > 0:
+                Z_unc_meta[ia_m] = Z_t[ia_m] + Psi_all[ia_m] @ theta_trans[a_m]
+        V_unc_meta = Z_unc_meta @ U_box_use
+        Vn_meta = Z_next @ U_box_use
+        fc_lo = np.zeros(K, dtype=int)
+        fc_hi = np.zeros(K, dtype=int)
+        fstd_lo = np.zeros(K, dtype=float)
+        fstd_hi = np.zeros(K, dtype=float)
+        for k_m in range(K):
+            m_lo = V_unc_meta[:, k_m] <= z_min_use[k_m]
+            m_hi = V_unc_meta[:, k_m] >= z_max_use[k_m]
+            fc_lo[k_m] = int(np.sum(m_lo))
+            fc_hi[k_m] = int(np.sum(m_hi))
+            fstd_lo[k_m] = float(np.std(Vn_meta[m_lo, k_m], ddof=1)) if fc_lo[k_m] >= 2 else 0.0
+            fstd_hi[k_m] = float(np.std(Vn_meta[m_hi, k_m], ddof=1)) if fc_hi[k_m] >= 2 else 0.0
+
         self.dynamics[eid] = BayesianDynamicsEngram(
             engram_id=eid,
             n_actions=A,
@@ -1089,6 +1114,10 @@ class CaspianWorldModel:
             b_basis=engram.model.b_adapter.copy(),
             sigma_cov_trans=sigma_cov_trans,
             Q_epi=Q_epi,
+            src_face_contacts_lo=fc_lo,
+            src_face_contacts_hi=fc_hi,
+            src_face_contact_std_lo=fstd_lo,
+            src_face_contact_std_hi=fstd_hi,
         )
         return eid
 

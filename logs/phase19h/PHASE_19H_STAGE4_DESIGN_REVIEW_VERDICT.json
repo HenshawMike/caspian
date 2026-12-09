@@ -1,0 +1,63 @@
+{
+  "phase": "19H Stage 4.1 & 4.2",
+  "review_type": "Independent Pre-Execution Design & Governance Review",
+  "reviewed_utc": "2026-12-03T22:10:31.060952+00:00",
+  "branch": "feature/phase-19h-stage4-confirmatory",
+  "base_head": "b4d485e1b564b1ffe28f3cff7530b2e89b898528",
+  "frozen_19g_commit": "dcc4d68c68e83c977cb8e8c8bb19084e1ae772a6",
+  "candidate": "D2_sand (opt-in)",
+  "verdict": "APPROVED_FOR_STAGE4_EXECUTION_AUTHORIZATION",
+  "confirmatory_execution_performed": false,
+  "stop_condition_honored": true,
+  "checks": {
+    "seed_provenance": {
+      "passed": true,
+      "total_stage4_seeds": 880,
+      "internal_disjoint": true,
+      "repo_overlaps": 0,
+      "confirmatory_seeds_consumed": 0
+    },
+    "mathematics_and_power": {
+      "passed": true,
+      "cp_1_150_bonf3": 0.03964,
+      "cp_1_300_bonf3": 0.01999,
+      "h2_holm5_power_p025_n100": 0.873,
+      "h4_all3_arms_power_p001": 0.9699,
+      "h5_holm5_ni_power_n60": 0.9771
+    },
+    "candidate_and_preservation": {
+      "passed": true,
+      "missing_candidate_symbols": [],
+      "stage3_confirmatory_intact": true,
+      "stage4_runner_not_yet_created": true,
+      "stage4_confirmatory_logs_absent": true,
+      "d2_sand_remains_opt_in": true
+    },
+    "ast_semantic_firewall": {
+      "passed": true,
+      "files_scanned": 25,
+      "violations": 0
+    },
+    "deliverables_complete": {
+      "passed": true,
+      "artifacts": {
+        "reports/phase19h/PHASE_19H_STAGE4_RESEARCH_PLAN.md": {
+          "sha256": "8e9de0a855df4f9f791b87d639ba3522d2f9f9d32ec6dc60014c9274cdb7cbca",
+          "bytes": 7787
+        },
+        "reports/phase19h/PHASE_19H_STAGE4_MATHEMATICAL_ANALYSIS.md": {
+          "sha256": "78c73286f50aa3bda7493dddf6a1bd8d285c86e471e341096cd39de9c0d19ce0",
+          "bytes": 10203
+        },
+        "docs/phase19h/PHASE_19H_STAGE4_EXPERIMENT_REGISTRY.md": {
+          "sha256": "c0dbe4508829828c1eb76ee82ace0c4374ca18f94b3caf1a21a162c4e8675908",
+          "bytes": 8328
+        },
+        "docs/phase19h/PHASE_19H_STAGE4_SEED_PROVENANCE_AUDIT.md": {
+          "sha256": "7701a6b1e354bcbafcd83205a0deca90c1b081435c27d891f6dd391a12d0c0d9",
+          "bytes": 3922
+        }
+      }
+    }
+  }
+}

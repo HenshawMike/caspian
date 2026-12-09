@@ -1,0 +1,21 @@
+{
+  "stage": "Phase 19H Stage 4.6F \u2014 First-Principles Reconstruction of Calibration, Target Geometry & Structural Adequacy (Caspian-MinUCD-D)",
+  "verdict": "A \u2014 MATHEMATICALLY DEFENSIBLE",
+  "seeds_consumed": 0,
+  "immutable_baseline_caspian_min_ucd_c_sha256": "3db764b842c23b3fb2104832fd0b10748a7ab28b94b5181fa7be7eb26f415686",
+  "artifacts": {
+    "reports/phase19h/stage4_6f/FIRST_PRINCIPLES_CALIBRATION_RECONSTRUCTION.md": "1deb3238ecb8033f70c31729b7be9ccf91f21e7989bc5b71fd51440d90f82093",
+    "reports/phase19h/stage4_6f/TARGET_GEOMETRY_IDENTIFIABILITY.md": "57f04098526a6a21681997aa2c6594017d36f5289db11501af134cd9966cf045",
+    "reports/phase19h/stage4_6f/STRUCTURAL_ADEQUACY_RECONSTRUCTION.md": "dc4b536a7cfc962a7fd112cc06035a1feee09f6caca6fa6440e4155afc734d29",
+    "reports/phase19h/stage4_6f/FINITE_SAMPLE_STATISTICAL_FOUNDATIONS.md": "1bf5a2c4943c75d67e81239f697270148fdf1ee51fb728ba6b22c1510c6d28f0",
+    "reports/phase19h/stage4_6f/UNIFIED_DECISION_THEORY.md": "0ddefe332dda537345f02a39414598c253e6b3d805bc63352526bc9dd28d523a",
+    "reports/phase19h/stage4_6f/ASSUMPTIONS_AND_IDENTIFIABILITY_LEDGER.md": "2f1d50fa2973171852163607ba1b9c068dc678938425d6867b62fb9b930a06ea",
+    "reports/phase19h/stage4_6f/COUNTEREXAMPLES_AND_FAILURE_MODES.md": "87b911dcb33a26f2f87d33018f9003f342e2b4bbc5ac2165fd3d5539cadf98ef",
+    "reports/phase19h/stage4_6f/ARCHITECTURE_RECONSTRUCTION.md": "4fa86e84757a2b81d3c7a56ac603a98b35a16d0ea06b54b9810bdc084c3a014a",
+    "reports/phase19h/stage4_6f/COMPUTATIONAL_COMPLEXITY_REVIEW.md": "35a1a7b6e18778dc75bfbc5ef7e17389e47fb2a25317dda47168194acb21dae1",
+    "reports/phase19h/stage4_6f/INDEPENDENT_RED_TEAM_REVIEW.md": "ee40aa8055eeabf37db4e8ddd93f9af7eeb534555b49e278b9f4da8cff07bffa",
+    "reports/phase19h/stage4_6f/MATHEMATICAL_CLAIMS_LEDGER.md": "2fd2050e694dff9ed38885002874cdeda1fa3e40e486ec6177fe2f63087d811a",
+    "reports/phase19h/stage4_6f/FINAL_ARCHITECTURAL_RECOMMENDATION.md": "4e3769b2de1e3121b8bc0d662413233d90d7cee9f4dfe876cdd697949706e6ab",
+    "docs/CSP-P19H-S4_6F-E001.docx": "6c05e4b912ec21381d4e098c6c4e363f5c04b6e21608c5896262421556aa47f5"
+  }
+}
