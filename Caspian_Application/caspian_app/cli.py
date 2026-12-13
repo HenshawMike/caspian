@@ -18,6 +18,7 @@ from typing import List, Optional
 
 import numpy as np
 
+from caspian_app.finance_telemetry import build_finance_window, load_ohlcv_csv
 from caspian_app.linux_telemetry import LinuxTelemetryCollector
 from caspian_app.runtime import CaspianAppRuntime
 from caspian_app.telemetry import TelemetryBatch, load_telemetry, save_telemetry_csv
@@ -206,6 +207,97 @@ def _cmd_watch_linux(args: argparse.Namespace) -> int:
     return 2 if (args.fail_on_trip and tripped_any) else 0
 
 
+def _cmd_finance_convert(args: argparse.Namespace) -> int:
+    series = load_ohlcv_csv(args.csv)
+    win = build_finance_window(series, start_date=args.start, end_date=args.end)
+    out_p = save_telemetry_csv(args.out, win.batch.X_t, win.batch.A_t, win.batch.X_next, win.batch.dE)
+    print(
+        json.dumps(
+            {
+                "source_csv": args.csv,
+                "out_csv": str(out_p),
+                "transitions": win.batch.n_steps,
+                "in_dim": win.batch.in_dim,
+                "first_date": win.dates[0],
+                "last_date": win.dates[-1],
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _cmd_watch_finance(args: argparse.Namespace) -> int:
+    series = load_ohlcv_csv(args.csv)
+    train_win = build_finance_window(series, start_date=args.train_start, end_date=args.train_end)
+    watch_win = build_finance_window(
+        series,
+        start_date=args.watch_start,
+        end_date=args.watch_end,
+        mu=train_win.mu,
+        std=train_win.std,
+    )
+
+    rt = CaspianAppRuntime(
+        in_dim=train_win.batch.in_dim,
+        n_latent=args.n_latent,
+        n_actions=1,
+        seed=args.seed,
+        cb_slack=args.cb_slack,
+        cb_threshold=args.cb_threshold,
+    )
+    learn_res = rt.learn(args.world, train_win.batch)
+    if args.state:
+        rt.save(args.state)
+
+    rt.system.circuit_breaker.reset()
+    first_trip_date: Optional[str] = None
+    first_trip_step: Optional[int] = None
+    alerts: List[dict] = []
+
+    for i in range(watch_win.batch.n_steps):
+        st = rt.monitor(
+            args.world,
+            TelemetryBatch(
+                X_t=watch_win.batch.X_t[i : i + 1],
+                A_t=watch_win.batch.A_t[i : i + 1],
+                X_next=watch_win.batch.X_next[i : i + 1],
+                dE=watch_win.batch.dE[i : i + 1],
+            ),
+            reset=False,
+        )
+        if st.tripped and first_trip_date is None:
+            first_trip_date = watch_win.dates[i]
+            first_trip_step = i + 1
+        if args.verbose or (st.tripped and len(alerts) < 5):
+            alerts.append(
+                {
+                    "step": i + 1,
+                    "date": watch_win.dates[i],
+                    "log_return_pct": round(float(watch_win.raw_returns[i]) * 100.0, 2),
+                    "cusum": st.cusum_stat,
+                    "status": st.status,
+                }
+            )
+
+    final = rt.system.circuit_breaker.state()
+    out = {
+        "world": args.world,
+        "csv": args.csv,
+        "train_range": f"{train_win.dates[0]} to {train_win.dates[-1]} ({train_win.batch.n_steps} bars)",
+        "train_one_step_rmse": learn_res["one_step_rmse"],
+        "watch_range": f"{watch_win.dates[0]} to {watch_win.dates[-1]} ({watch_win.batch.n_steps} bars)",
+        "status": final.status,
+        "tripped": final.tripped,
+        "first_trip_date": first_trip_date,
+        "first_trip_step": first_trip_step,
+        "peak_cusum": final.peak_cusum,
+        "sample_events": alerts,
+    }
+    print(json.dumps(out, indent=2))
+    return 2 if (args.fail_on_trip and final.tripped) else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="caspian", description="Caspian Application CLI")
     sub = p.add_subparsers(dest="command", required=True)
@@ -263,6 +355,29 @@ def build_parser() -> argparse.ArgumentParser:
     p_watch.add_argument("--inject-stress-at", type=int, default=None, help="Optional step to inject a real CPU load spike")
     p_watch.add_argument("--fail-on-trip", action="store_true", help="Exit with code 2 if circuit breaker trips")
     p_watch.set_defaults(func=_cmd_watch_linux)
+
+    p_fconv = sub.add_parser("finance-convert", help="Convert a standard OHLCV CSV into Caspian telemetry CSV")
+    p_fconv.add_argument("--csv", required=True, help="Input OHLCV CSV (Date,Open,High,Low,Close,Volume)")
+    p_fconv.add_argument("--out", required=True, help="Output Caspian CSV path")
+    p_fconv.add_argument("--start", default=None, help="Optional start date YYYY-MM-DD")
+    p_fconv.add_argument("--end", default=None, help="Optional end date YYYY-MM-DD")
+    p_fconv.set_defaults(func=_cmd_finance_convert)
+
+    p_fwatch = sub.add_parser("watch-finance", help="Learn a historical market baseline and detect regime breaks")
+    p_fwatch.add_argument("--csv", required=True, help="Input OHLCV CSV")
+    p_fwatch.add_argument("--world", default="market_baseline")
+    p_fwatch.add_argument("--train-start", default=None)
+    p_fwatch.add_argument("--train-end", required=True)
+    p_fwatch.add_argument("--watch-start", required=True)
+    p_fwatch.add_argument("--watch-end", default=None)
+    p_fwatch.add_argument("--state", default=None, help="Optional path to save learned state")
+    p_fwatch.add_argument("--n-latent", type=int, default=4)
+    p_fwatch.add_argument("--seed", type=int, default=0)
+    p_fwatch.add_argument("--cb-slack", type=float, default=1.5)
+    p_fwatch.add_argument("--cb-threshold", type=float, default=18.0)
+    p_fwatch.add_argument("--verbose", action="store_true")
+    p_fwatch.add_argument("--fail-on-trip", action="store_true")
+    p_fwatch.set_defaults(func=_cmd_watch_finance)
     return p
 
 

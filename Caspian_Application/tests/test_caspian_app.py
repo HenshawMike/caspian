@@ -109,3 +109,40 @@ def test_05_linux_proc_telemetry_record_and_watch(tmp_path: Path):
     assert state_p.exists()
     rt = CaspianAppRuntime.load(state_p)
     assert "linux_test" in rt.status()["worlds"]
+
+
+def test_06_real_finance_spy_calm_vs_covid_crash(tmp_path: Path):
+    spy_csv = Path(__file__).resolve().parent.parent / "examples" / "real_finance" / "spy_2018_2020.csv"
+    assert spy_csv.exists()
+
+    # Convert OHLCV CSV to Caspian telemetry CSV
+    conv_csv = tmp_path / "spy_caspian.csv"
+    assert cli_main(["finance-convert", "--csv", str(spy_csv), "--out", str(conv_csv), "--start", "2019-01-01", "--end", "2019-06-30"]) == 0
+    b = load_telemetry(conv_csv)
+    assert b.in_dim == 6 and b.n_steps > 50
+
+    # Calm 2019 control stays NOMINAL (exit code 0 with --fail-on-trip)
+    rc_calm = cli_main([
+        "watch-finance",
+        "--csv", str(spy_csv),
+        "--world", "spy_calm",
+        "--train-start", "2018-01-01",
+        "--train-end", "2019-06-30",
+        "--watch-start", "2019-07-01",
+        "--watch-end", "2019-12-31",
+        "--fail-on-trip",
+    ])
+    assert rc_calm == 0
+
+    # Real 2020 COVID crash trips circuit breaker (exit code 2 with --fail-on-trip)
+    rc_crash = cli_main([
+        "watch-finance",
+        "--csv", str(spy_csv),
+        "--world", "spy_2020",
+        "--train-start", "2018-01-01",
+        "--train-end", "2019-12-31",
+        "--watch-start", "2020-01-01",
+        "--watch-end", "2020-04-30",
+        "--fail-on-trip",
+    ])
+    assert rc_crash == 2

@@ -53,6 +53,27 @@ On Linux, Caspian can read real kernel telemetry directly from `/proc/stat`, `/p
 .venv/bin/caspian record-linux --steps 60 --interval 0.2 --out linux_baseline.csv
 ```
 
+## Real financial OHLCV regime-break detection
+
+Caspian includes a financial CSV adapter (`caspian_app/finance_telemetry.py`) that converts any standard `Date,Open,High,Low,Close,Volume` CSV into 6 stationary, unlabeled numerical channels (1-bar and 5-bar log returns, intraday high-low range, open-to-close body, 10-bar rolling volatility, and 20-bar log volume ratio) standardized strictly on the baseline window with zero future lookahead.
+
+Two real historical datasets from Yahoo Finance are bundled under `examples/real_finance/` (`spy_2018_2020.csv` and `btc_2019_2021.csv`):
+
+```bash
+# Calm 2019 control (stays NOMINAL across 127 trading days, peak CUSUM = 6.71)
+.venv/bin/caspian watch-finance --csv examples/real_finance/spy_2018_2020.csv \
+  --train-start 2018-01-01 --train-end 2019-06-30 \
+  --watch-start 2019-07-01 --watch-end 2019-12-31
+
+# Real 2020 COVID crash (stays NOMINAL through Jan-Feb, trips on 2020-02-25, peak CUSUM = 1341.55)
+.venv/bin/caspian watch-finance --csv examples/real_finance/spy_2018_2020.csv \
+  --train-start 2018-01-01 --train-end 2019-12-31 \
+  --watch-start 2020-01-01 --watch-end 2020-04-30 --fail-on-trip
+
+# Convert any OHLCV CSV into the standard Caspian telemetry format
+.venv/bin/caspian finance-convert --csv examples/real_finance/btc_2019_2021.csv --out btc_caspian.csv
+```
+
 ## Telemetry schema
 
 CSV files use neutral numeric columns:
