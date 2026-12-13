@@ -38,6 +38,21 @@ Or run the step-by-step lifecycle on CSV or JSON telemetry:
 .venv/bin/caspian status --state state.pkl
 ```
 
+## Live Linux system monitoring
+
+On Linux, Caspian can read real kernel telemetry directly from `/proc/stat`, `/proc/meminfo`, and `/proc/loadavg` with zero extra dependencies. Each sample collects 8 unlabeled numerical channels (CPU user/system/iowait fractions, memory used and cache fractions, normalized 1-minute and 5-minute load averages, and log-scaled context switches per second).
+
+```bash
+# Learn your machine's live baseline and watch for real-time dynamics drift
+.venv/bin/caspian watch-linux --baseline-steps 40 --watch-steps 25 --interval 0.2 --state linux_state.pkl
+
+# Optional: inject a local CPU spike at step 12 to test the circuit breaker live
+.venv/bin/caspian watch-linux --baseline-steps 40 --watch-steps 25 --interval 0.2 --inject-stress-at 12
+
+# Record live Linux telemetry to a standard Caspian CSV file
+.venv/bin/caspian record-linux --steps 60 --interval 0.2 --out linux_baseline.csv
+```
+
 ## Telemetry schema
 
 CSV files use neutral numeric columns:

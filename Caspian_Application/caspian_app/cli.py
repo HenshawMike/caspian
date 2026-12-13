@@ -16,8 +16,11 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import List, Optional
 
+import numpy as np
+
+from caspian_app.linux_telemetry import LinuxTelemetryCollector
 from caspian_app.runtime import CaspianAppRuntime
-from caspian_app.telemetry import load_telemetry
+from caspian_app.telemetry import TelemetryBatch, load_telemetry, save_telemetry_csv
 
 
 def _cmd_learn(args: argparse.Namespace) -> int:
@@ -112,6 +115,97 @@ def _cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_record_linux(args: argparse.Namespace) -> int:
+    collector = LinuxTelemetryCollector(interval_sec=args.interval)
+    batch = collector.collect_batch(args.steps)
+    out_p = save_telemetry_csv(args.out, batch.X_t, batch.A_t, batch.X_next, batch.dE)
+    print(
+        json.dumps(
+            {
+                "recorded_steps": batch.n_steps,
+                "in_dim": batch.in_dim,
+                "interval_sec": args.interval,
+                "out_path": str(out_p),
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _cmd_watch_linux(args: argparse.Namespace) -> int:
+    collector = LinuxTelemetryCollector(interval_sec=args.interval)
+    state_p = Path(args.state)
+
+    if args.baseline_steps > 0 or not state_p.exists():
+        n_base = max(20, args.baseline_steps)
+        print(f"[caspian] Learning live Linux baseline ({n_base} steps @ {args.interval:.2f}s)...", flush=True)
+        base_batch = collector.collect_batch(n_base)
+        rt = CaspianAppRuntime(
+            in_dim=base_batch.in_dim,
+            n_latent=args.n_latent,
+            n_actions=1,
+            seed=args.seed,
+            cb_slack=args.cb_slack,
+            cb_threshold=args.cb_threshold,
+        )
+        learn_res = rt.learn(args.world, base_batch)
+        rt.save(state_p)
+        print(
+            f"[caspian] Baseline learned: world={args.world} rmse={learn_res['one_step_rmse']:.4f} "
+            f"state={state_p} ({state_p.stat().st_size} B)",
+            flush=True,
+        )
+    else:
+        rt = CaspianAppRuntime.load(state_p)
+        collector.prime()
+        print(f"[caspian] Loaded baseline state={state_p} for world={args.world}", flush=True)
+
+    rt.system.circuit_breaker.reset()
+    eid = rt.system.engram_registry[args.world]
+    tripped_any = False
+
+    print(f"[caspian] Watching live Linux telemetry ({args.watch_steps} steps)...", flush=True)
+    for step in range(1, args.watch_steps + 1):
+        do_stress = args.inject_stress_at is not None and step >= args.inject_stress_at
+        xt, a, xn, de = collector.next_transition(stress_burst=do_stress)
+        st = rt.monitor(
+            args.world,
+            TelemetryBatch(
+                X_t=xt.reshape(1, -1),
+                A_t=np.array([a], dtype=np.int64),
+                X_next=xn.reshape(1, -1),
+                dE=np.array([de], dtype=np.float64),
+            ),
+            reset=False,
+        )
+        tag = " [STRESS]" if do_stress else ""
+        print(
+            f"  step={step:03d}{tag} | cpu_u={xn[0]:.2f} cpu_s={xn[1]:.2f} mem={xn[3]:.2f} load1={xn[5]:.2f} "
+            f"| cusum={st.cusum_stat:6.2f} peak={st.peak_cusum:6.2f} | {st.status}",
+            flush=True,
+        )
+        if st.tripped:
+            tripped_any = True
+
+    final = rt.system.circuit_breaker.state()
+    print(
+        json.dumps(
+            {
+                "world": args.world,
+                "engram_id": eid,
+                "steps_watched": final.steps_monitored,
+                "status": final.status,
+                "tripped": final.tripped,
+                "step_tripped": final.step_tripped,
+                "peak_cusum": final.peak_cusum,
+            },
+            indent=2,
+        )
+    )
+    return 2 if (args.fail_on_trip and tripped_any) else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="caspian", description="Caspian Application CLI")
     sub = p.add_subparsers(dest="command", required=True)
@@ -149,6 +243,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo = sub.add_parser("demo", help="Run end-to-end demo on bundled sample telemetry CSVs")
     p_demo.add_argument("--sample-dir", default="examples/sample_telemetry")
     p_demo.set_defaults(func=_cmd_demo)
+
+    p_rec = sub.add_parser("record-linux", help="Record live Linux /proc telemetry to a Caspian CSV file")
+    p_rec.add_argument("--steps", type=int, default=60)
+    p_rec.add_argument("--interval", type=float, default=0.2)
+    p_rec.add_argument("--out", default="linux_telemetry.csv")
+    p_rec.set_defaults(func=_cmd_record_linux)
+
+    p_watch = sub.add_parser("watch-linux", help="Learn live Linux baseline and monitor for real-time drift")
+    p_watch.add_argument("--world", default="linux_host")
+    p_watch.add_argument("--state", default="linux_state.pkl")
+    p_watch.add_argument("--baseline-steps", type=int, default=40, help="Baseline steps to learn (0 to reuse saved state)")
+    p_watch.add_argument("--watch-steps", type=int, default=25, help="Live monitoring steps")
+    p_watch.add_argument("--interval", type=float, default=0.2, help="Sampling interval in seconds")
+    p_watch.add_argument("--n-latent", type=int, default=4)
+    p_watch.add_argument("--seed", type=int, default=0)
+    p_watch.add_argument("--cb-slack", type=float, default=1.5)
+    p_watch.add_argument("--cb-threshold", type=float, default=18.0)
+    p_watch.add_argument("--inject-stress-at", type=int, default=None, help="Optional step to inject a real CPU load spike")
+    p_watch.add_argument("--fail-on-trip", action="store_true", help="Exit with code 2 if circuit breaker trips")
+    p_watch.set_defaults(func=_cmd_watch_linux)
     return p
 
 

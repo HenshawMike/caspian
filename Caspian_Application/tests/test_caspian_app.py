@@ -84,3 +84,28 @@ def test_04_cli_end_to_end(tmp_path: Path):
     assert cli_main(["monitor", "--data", str(SAMPLE_DIR / "live_drift.csv"), "--world", "cluster_a", "--state", state_p, "--fail-on-trip"]) == 2
     assert cli_main(["status", "--state", state_p]) == 0
     assert cli_main(["demo", "--sample-dir", str(SAMPLE_DIR)]) == 0
+
+
+def test_05_linux_proc_telemetry_record_and_watch(tmp_path: Path):
+    if not Path("/proc/stat").exists():
+        pytest.skip("Linux /proc filesystem not available")
+
+    csv_p = tmp_path / "linux_live.csv"
+    assert cli_main(["record-linux", "--steps", "8", "--interval", "0.05", "--out", str(csv_p)]) == 0
+    batch = load_telemetry(csv_p)
+    assert batch.n_steps == 8 and batch.in_dim == 8
+    assert np.all(np.isfinite(batch.X_t)) and np.all(np.isfinite(batch.X_next))
+
+    state_p = tmp_path / "linux_state.pkl"
+    rc = cli_main([
+        "watch-linux",
+        "--world", "linux_test",
+        "--state", str(state_p),
+        "--baseline-steps", "20",
+        "--watch-steps", "5",
+        "--interval", "0.05",
+    ])
+    assert rc == 0
+    assert state_p.exists()
+    rt = CaspianAppRuntime.load(state_p)
+    assert "linux_test" in rt.status()["worlds"]
