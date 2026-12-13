@@ -1,0 +1,28 @@
+{
+  "phase": "Phase 20 \u2014 Integrated System Validation & Research Consolidation",
+  "seed_range": "50001-50060",
+  "seeds_consumed": 60,
+  "locked_verdicts": {
+    "P20-H1": "MET",
+    "P20-H2": "MET",
+    "P20-H3": "NOT MET",
+    "P20-H4": "MET",
+    "P20-H5": "MET"
+  },
+  "artifacts": {
+    "models/phase20_integrated_system.py": "d2fcb3d7bc96fc79724384bb3040fb24d13663725ad1fe1e0204146f899476ca",
+    "experiments/phase20/phase20_experiments.py": "aa6cfab6bdbfeed099b1c9fe43de98a1ae9157a0bf0f7443303914af44dc248f",
+    "experiments/analyzers/analyze_phase20.py": "0ac177237ee232df26bbc3b3de47b9bb3a9494dd8bc4cf554a845400271ff848",
+    "tests/phase20/test_phase20.py": "9f5d302f42456157a9af8f658e9342897ce150430242bc332d72701be71809f0",
+    "docs/phases/phase20/FIRST_PRINCIPLES_ARCHITECTURE_REVIEW.md": "3962c331ce6fadd191c4de3bc0046edf201b8951a7fae5876fd6fef06938c866",
+    "docs/phases/phase20/EXPERIMENT_REGISTRY.md": "9d83035b21e5842cf60a8b85aaa958ffed525897c438d30cb8a1059b2ec5e40b",
+    "logs/phase20/phase20_smoke.json": "5597c3ba309656b159276e9ba20c91ca0a54bfb889a0f91048c987c4e9cb6159",
+    "logs/phase20/phase20_confirmatory_results.json": "fa30b2df96c8b9c73ddffa99f0eb870b522c1a21765b2c7c64e6cf2cf6461286",
+    "docs/reports/CSP-P20-E001.docx": "883aee77cbfa2e40250f5a6030135336dc99684c864b07c707752d97997b1917",
+    "models/transfer_decision.py": "aeeee163fbe462c0737ac7a821c95e0460ce695e3918fc9f49f9910a73109003",
+    "models/probabilistic_diagnostics.py": "1fac93ef0e785c50eca8513b011e347ac59b09636713b2615b043330059cf84e",
+    "models/caspian_min_ucd.py": "3db764b842c23b3fb2104832fd0b10748a7ab28b94b5181fa7be7eb26f415686",
+    "models/caspian_min_ucd_d.py": "3a3f6264b7d1849bc40c2c8a6568a1f8b4e620327f9d92c35f77ed76b90639b1",
+    "models/caspian_min_ucd_e.py": "d46bde9052368d98fc59e9ccf9f6252e1729f44cf638ae1720c4894a3c80bf72"
+  }
+}

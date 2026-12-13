@@ -998,16 +998,108 @@ CURRICULUM_MODULES: List[Dict[str, Any]] = [
             ),
         ],
     },
+    {
+        "module_id": "Phase 19H",
+        "title": "Uncertainty Adequacy, Mathematical Red-Teaming & MinUCD-C/D/E Architecture Evolution",
+        "code_files": [
+            "models/uncertainty_adequacy.py",
+            "models/uncertainty_adequacy_fast.py",
+            "models/caspian_min_ucd.py",
+            "models/caspian_min_ucd_d.py",
+            "models/caspian_min_ucd_e.py",
+            "docs/reports/CSP-P19H-S4-E001.docx",
+        ],
+        "first_principles": (
+            "Phase 19H systematically stress-tested and mathematically reconstructed Caspian's transfer-safety and calibration engine across Stages 4 through 4.6I:\n"
+            "1. Stage 4 Confirmatory & Stage 4.3/4.4 Performance: Locked 880-seed validation of D2_sand proved 0/400 hard safety violations on non-isomorphic worlds, "
+            "while exposing calibration shift under intermediate prevalence (S4-H3), C3 utility/CVaR regressions (S4-H5), and mild quadratic drift misses (S4-S4). "
+            "Batched 3D Cholesky E-step, batched WLS sandwich, vectorized REML permutation, and pre-NumPy BLAS 1-thread pinning achieved identical numerical results at 3-4x lower wall-clock time.\n"
+            "2. First-Principles Reconstruction & Adversarial Red-Teaming (Stages 4.5-4.6G.2): Independent mathematical audits replaced layered heuristic overrides with a "
+            "unified four-action fail-closed engine (TRANSFER, PARTIAL_TRANSFER, RECONSTRUCT, ABSTAIN) built on a shared 9-parameter pooled representation, Allen Ridge-PRESS LOO-MSE, "
+            "rotation-induced nuisance gating (cov_omega), Dependent Wild Bootstrap (DWB) projected ICM for omnibus nonlinear adequacy, and non-silent escalation sentinels "
+            "(CALIBRATION_INVALID, MONDRIAN_CONFORMAL_ONLY, ICM_INSUFFICIENT_INTERIOR).\n"
+            "3. MinUCD-E Hurdle Bayes & Non-Double-Trimmed Geometry (Stage 4.6I): Diagnosing why MinUCD-D failed F6 (repr_shift=True ECE=0.2235) and F3 (100% N=40 abstention) "
+            "revealed two exact first-principles causes: (a) a Radon-Nikodym point-mass atom at Z <= 1e-6 where single-sigmoid Platt calibration cannot fit a non-monotonic atom + tail, "
+            "solved by HurdleStratumPlattCalibrator (exact Beta-Binomial atom probability + continuous tail Platt + exact Bayes prior-odds transport); and (b) double-trimming of 5-fold "
+            "target geometry bounds (fold-interior shrink + global margin), solved by direct non-double-trimmed 5-fold support estimation."
+        ),
+        "empirical_link": (
+            "Stage 4.6E (MinUCD-C, seeds 32001-32100): 7/10 pass (F5, F6, F9 failed). Stage 4.6H (MinUCD-D, seeds 41001-41150): solved F9 (0/10 ICM FP vs MinUCD-C 50%) "
+            "with 0 hard safety violations, but failed F3, F5, F6. Stage 4.6I (MinUCD-E, seeds 42001-42150, 184.48s): F6 ECE dropped 0.1765 -> 0.0721 (rs_True 0.2235 -> 0.0810), "
+            "F5 improved 1/5 -> 4/5 passed, C1_N40 recall jumped 0% -> 95%, F3 jumped 0/10 -> 6/10 PARTIAL_TRANSFER, F9=0/10 FP, and 0 hard safety violations. "
+            "Kept opt-in; Frozen Phase 19G (dcc4d68) remains the default baseline."
+        ),
+        "defense_qa": [
+            (
+                "Why did single-sigmoid Platt calibration fail on repr_shift=True (F6) even after per-stratum isolation?",
+                "Because the geometric compatibility statistic Z exhibits a mixed distribution with a discrete point-mass atom at Z = 0 (exact interior/aligned zeros) "
+                "plus a continuous positive tail Z > 0. A single monotonic logistic curve cannot simultaneously fit the atom probability and the continuous tail slope. "
+                "Decomposing the likelihood via Radon-Nikodym into an exact atom model P(Y=1 | Z <= 1e-6) and a continuous tail Platt model P(Y=1 | Z > 1e-6) cut rs_True ECE from 0.2235 to 0.0810."
+            ),
+            (
+                "Why did Caspian keep Frozen Phase 19G as default instead of silently promoting MinUCD-E?",
+                "Because strict scientific governance requires complete end-to-end validation before changing production defaults. Frozen Phase 19G delivers the highest "
+                "verified small-sample (N=40) transfer utility (+42.53 SLA gain) with 0% non-isomorphic negative transfer, while MinUCD-E serves as the validated opt-in "
+                "diagnostic engine when nonlinear structural misspecification detection (100% F4-quad) or fail-closed calibration sentinels are required."
+            ),
+        ],
+    },
+    {
+        "module_id": "Phase 20",
+        "title": "Integrated System Validation, Clip-Aware Post-Transfer Circuit Breaker & Research Consolidation",
+        "code_files": [
+            "models/phase20_integrated_system.py",
+            "experiments/phase20/phase20_experiments.py",
+            "experiments/analyzers/analyze_phase20.py",
+            "tests/phase20/test_phase20.py",
+            "docs/reports/CSP-P20-E001.docx",
+            "docs/phases/phase20/INVESTIGATION.md",
+            "docs/security/README.md",
+        ],
+        "first_principles": (
+            "Phase 20 unified Caspian's lifelong world model, transfer decision engines (Frozen Phase 19G default + MinUCD-E opt-in), and post-transfer runtime safety into "
+            "a single audited lifecycle (CaspianIntegratedSystem):\n"
+            "1. Zero-Forgetting Engram Isolation: Each adapted operational world (C1, C2_repr_only, C3_dyn_only) is stored as an isolated engram in CaspianWorldModel without "
+            "mutating prior engram weights, mathematically guaranteeing retention_ratio = 1.0000 on Cluster_A after sequential multi-world adaptation.\n"
+            "2. Clip-Aware Post-Transfer CUSUM Circuit Breaker: To defend against stealth post-transfer drift or adversarial data/memory poisoning (documented in docs/security/README.md), "
+            "PostTransferCircuitBreaker computes standardized latent innovation residuals e_t = z_{t+1} - z_hat_{t+1} and tracks one-sided Page CUSUM S_t = max(0, S_{t-1} + ||e_t||^2/sigma^2 - k). "
+            "Crucially, first-principles wall-contact analysis showed that unclipped linear predictions trigger false alarms at box walls (|u| = 1.60); projecting predictions into box coordinates "
+            "u_pred = clip(z_pred_unc @ U_box, z_min, z_max) and mapping back z_pred = u_pred @ U_box^T eliminated all nominal false trips while preserving instant step-1 drift detection.\n"
+            "3. Honest Governance & Raw-Decision Forensics: Stage C Investigation audited all 60 locked confirmatory seeds (50001-50060), verifying 0 leakage, 60/60 distinct trajectories, "
+            "and documenting a runner string-whitelist bug on P20-H3 (omitting Phase 19G's native safe 'REJECT' label) while proving from immutable raw decisions that actual hard-safety violations were 0/20."
+        ),
+        "empirical_link": (
+            "Report CSP-P20-E001 (locked confirmatory seeds 50001-50060, n=60, 198.84s): Locked runner verdicts 4/5 MET — P20-H1 MET (0 AST firewall violations, frozen SHA-256 intact), "
+            "P20-H2 MET (20/20 seeds mean retention = 1.0000, min = 1.0000, 0 crashes/NaNs), P20-H4 MET (0/20 = 0.0% clean nominal false trips, max CUSUM 8.61 << 18.0; 20/20 = 100.0% stealth drift "
+            "true trips detected at step 1, min CUSUM 36,906.8 >> 18.0), P20-H5 MET (100% bit-for-bit deterministic repeatability). P20-H3 was recorded NOT MET under the locked runner due to "
+            "phase20_experiments.py:195 omitting 'REJECT' from its safe-label whitelist; raw-decision forensic audit proved +42.531 mean SLA gain over Scratch (95% CI [+28.164, +59.423]), "
+            "0/20 (0.0%) true harmful transfers for both Phase 19G (12 REJECT + 8 RECONSTRUCT) and MinUCD-E (19 ABSTAIN + 1 RECONSTRUCT), and 20/20 (100.0%) MinUCD-E F4-quad nonlinear detection."
+        ),
+        "defense_qa": [
+            (
+                "Why did unclipped CUSUM trip on clean nominal trajectories, and why does box-coordinate clipping fix it without blinding the breaker to stealth drift?",
+                "At physical environment walls (|u| = 1.60), the true next state is clipped to the boundary while an unclipped affine model predicts overshoot, producing huge spurious squared "
+                "innovations (u_t = 40..95) on completely healthy trajectories. Clipping z_hat in the engram's learned box coordinates (U_box, z_min, z_max) matches the true boundary physics on "
+                "clean trajectories (max CUSUM <= 8.61 << 18.0) while leaving stealth drift or dynamics poisoning completely exposed (tripping at step 1 on 20/20 seeds)."
+            ),
+            (
+                "Why did you preserve P20-H3 as NOT MET in the locked confirmatory JSON instead of editing the runner and re-running seeds 50021-50040?",
+                "Under Caspian's strict scientific governance, locked confirmatory logs and verdicts are immutable once confirmatory seeds are consumed. Editing the runner and overwriting the "
+                "confirmatory JSON would violate pre-registration integrity. Instead, we preserved the locked JSON untouched, reported the exact locked runner verdict honestly, and proved "
+                "directly from the immutable logged decision strings (12 REJECT, 8 RECONSTRUCT, 0 TRANSFER) in INVESTIGATION.md that true physical hard safety was 0/20 (0.0%)."
+            ),
+        ],
+    },
 ]
 
 FUTURE_PHASES_ROADMAP = [
-    ("Phase 20", "Integrated System Validation & Research Consolidation", "research/ontology, research/architecture, research/learning-mechanisms",
-     "End-to-end integration benchmark incorporating interior-weighted Procrustes & balanced-covariance planning, full component ablations, literature synthesis, and final technical research paper."),
+    ("Phase 20 (Complete)", "Integrated System Validation & Research Consolidation", "research/architecture",
+     "Completed: unified CaspianIntegratedSystem, clip-aware PostTransferCircuitBreaker, 60-seed confirmatory validation (CSP-P20-E001), Stage C forensic audit, and full Phases 0-20 curriculum consolidation."),
 ]
 
 
 def generate_curriculum_docx_and_md(
-    docx_path: str = "docs/Caspian_First_Principles_Study_Curriculum.docx",
+    docx_path: str = "docs/monograph/Caspian_First_Principles_Study_Curriculum.docx",
     md_path: str = "docs/curriculum/CASPIAN_STUDY_CURRICULUM.md",
 ) -> str:
     doc = docx.Document()
@@ -1045,11 +1137,11 @@ def generate_curriculum_docx_and_md(
 
     # Title Header
     p = doc.add_paragraph(); r = p.add_run("PROJECT CASPIAN — LIVING STUDY & DEFENSE CURRICULUM"); r.font.size = Pt(20); r.font.bold = True; r.font.color.rgb = PRIMARY
-    p = doc.add_paragraph(); r = p.add_run("First-Principles Mathematical Theory, Codebase Architecture, Empirical Ledger & Viva Defense Guide (Phases 0–17, Extensible through Phase 20)"); r.font.size = Pt(12); r.font.bold = True; r.font.color.rgb = SECONDARY
+    p = doc.add_paragraph(); r = p.add_run("First-Principles Mathematical Theory, Codebase Architecture, Empirical Ledger & Viva Defense Guide (Phases 0–20 Complete)"); r.font.size = Pt(12); r.font.bold = True; r.font.color.rgb = SECONDARY
 
     body("Purpose of this Living Document: This curriculum is designed so the researcher can master and defend every mathematical equation, algorithm, codebase module, positive finding, negative/refuted result, and forensic audit in Project Caspian from first principles. It is automatically updated after every phase completion.")
 
-    h1("Overview Matrix: Completed Study Modules (Module 0 & Phases 0–17)")
+    h1("Overview Matrix: Completed Study Modules (Module 0 & Phases 0–20)")
     summary_rows = [
         [m["module_id"], m["title"], ", ".join(m["code_files"][:3])]
         for m in CURRICULUM_MODULES

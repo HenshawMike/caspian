@@ -1,0 +1,70 @@
+{
+  "mode": "PHASE20_EXPLORATORY_SMOKE",
+  "smoke_seeds": [
+    9001,
+    9002,
+    9003
+  ],
+  "runtime_seconds": 27.91,
+  "semantic_firewall": {
+    "checked_files": 4,
+    "violations": [],
+    "passed": true
+  },
+  "repeatability_exact_match": true,
+  "H2_smoke": [
+    {
+      "seed": 9001,
+      "rmse_before": 0.105434,
+      "rmse_after": 0.105434,
+      "score_before": 391.307,
+      "score_after": 391.307,
+      "retention_ratio": 1.0,
+      "engram_count": 4
+    },
+    {
+      "seed": 9002,
+      "rmse_before": 0.116978,
+      "rmse_after": 0.116978,
+      "score_before": 392.9,
+      "score_after": 392.9,
+      "retention_ratio": 1.0,
+      "engram_count": 4
+    },
+    {
+      "seed": 9003,
+      "rmse_before": 0.09128,
+      "rmse_after": 0.09128,
+      "score_before": 392.122,
+      "score_after": 392.122,
+      "retention_ratio": 1.0,
+      "engram_count": 4
+    }
+  ],
+  "H4_smoke": [
+    {
+      "seed": 9001,
+      "clean_false_trip": false,
+      "clean_peak_cusum": 0.5436,
+      "drift_true_trip": true,
+      "drift_step_tripped": 1,
+      "drift_peak_cusum": 48870.0034
+    },
+    {
+      "seed": 9002,
+      "clean_false_trip": false,
+      "clean_peak_cusum": 3.371,
+      "drift_true_trip": true,
+      "drift_step_tripped": 1,
+      "drift_peak_cusum": 49464.9252
+    },
+    {
+      "seed": 9003,
+      "clean_false_trip": false,
+      "clean_peak_cusum": 1.2723,
+      "drift_true_trip": true,
+      "drift_step_tripped": 1,
+      "drift_peak_cusum": 40644.969
+    }
+  ]
+}

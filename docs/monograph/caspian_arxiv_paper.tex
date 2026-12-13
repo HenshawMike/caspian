@@ -1,0 +1,122 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\title{Project Caspian: Autonomous World-Model Discovery, Selective Transfer Safety, and Post-Transfer Drift Detection Under a Semantic Firewall}
+\author{Project Caspian Research Programme}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We report a 20-phase experimental study of autonomous world modeling and transfer safety under a strict semantic firewall. Every observation exposed to the agent consists solely of unlabeled numerical measurements; runtime and static AST audits forbid semantic tokens (such as \texttt{food}, \texttt{hazard}, or \texttt{reward}) and ground-truth simulator access across all model files. All neural networks and statistical estimators are written from scratch in pure NumPy with analytical gradients verified against finite differences, and every confirmatory stage uses pre-registered hypotheses on disjoint random seeds. Across Phases 0 through 18, we trace how compositional inductive bias, kurtosis-based latent unmixing, sparse interaction recovery, active causal intervention, and isolated engram memory allow a compact world model to reach 99.55\% of oracle planning return with 0.0000 catastrophic forgetting. In Phase 19 and Phase 19H, we evaluate transfer safety in operational cluster environments: our frozen probabilistic baseline (Phase 19G, joint Fisher alignment covariance with Dirichlet-MAP ECM) achieves +42.53 SLA utility over learning from scratch at $N=40$ with zero harmful transfers on non-isomorphic worlds, while an opt-in fail-closed diagnostic engine (\texttt{Caspian-MinUCD-E}) combines Hurdle Bayes calibration, non-double-trimmed five-fold target geometry, and a Dependent Wild Bootstrap Integrated Conditional Moment (ICM) test to detect 100\% (20/20) of nonlinear structural misspecifications. Finally, Phase 20 integrates continual engram memory with a clip-aware Page CUSUM circuit breaker that records 0/20 clean false alarms and 20/20 step-1 detections under stealth post-transfer drift. We document every negative and refuted result alongside positive findings, including a locked-runner label-whitelist bug in Phase 20 Hypothesis H3 and open security threats in data and calibration poisoning.
+\end{abstract}
+
+\section{Introduction}
+Most deployed machine learning systems inherit human-defined categories through labeled datasets, reward engineering, or pretrained text corpora. Project Caspian asks a narrower, testable question: how far can a small, deterministic agent build predictive world models, separate reusable dynamics from world-specific sensor shifts, and refuse unsafe transfers when it sees only raw numerical telemetry?
+
+To make that question falsifiable, we enforce three engineering constraints across all 20 phases:
+\begin{enumerate}
+    \item \textbf{Semantic Firewall.} Every observation passes \texttt{assert\_semantic\_purity()}, which rejects any key or value matching a list of forbidden semantic tokens. Static AST checks verify that no module under \texttt{models/} reads hidden simulator state.
+    \item \textbf{Pure-NumPy Analytical Stack.} Every layer, recurrent unroll, kurtosis unmixer, and covariance estimator uses analytical forward and backward passes in NumPy, checked against central finite differences in automated tests.
+    \item \textbf{Pre-Registration and Forensic Audits.} Every confirmatory phase locks its hypotheses, sample sizes, and disjoint seed ranges before execution, writes immutable JSON outputs, and finishes with a forensic audit checking data leakage, parameter updates, cross-seed independence, and negative controls.
+\end{enumerate}
+
+This paper summarizes the mathematical components, negative results, architectural revisions, and consolidated Phase 20 validation of the complete Phases 0 to 20 codebase.
+
+\section{Problem Formulation}
+At discrete step $t$, the environment holds a hidden ground-truth state $E_t$. The agent observes a strictly numerical projection $O_t = G(E_t)$, updates its internal state $S_t = F_\theta(S_{t-1}, O_t, A_{t-1})$, selects an action $A_t = \pi_\theta(S_t)$, and observes the consequence $O_{t+1} = G(T(E_t, A_t))$.
+
+In the cross-world transfer setting (Phases 16 to 20), an agent first learns a source world model $M_{\text{src}}$ from $N_{\text{src}}$ transitions in a source environment (e.g., \texttt{Cluster\_A}), storing its latent basis, action-conditioned affine dynamics $\Delta z_t = \Theta_a [1, z_t]^\top + \epsilon_t$, residual covariance $\Sigma_a$, and box-projection walls $(U_{\text{box}}, z_{\min}, z_{\max})$ as an engram. Given a small target telemetry budget ($N \in \{40, 80, 120\}$) from an unfamiliar target environment, the agent must decide among four actions: \texttt{TRANSFER}, \texttt{PARTIAL\_TRANSFER}, \texttt{RECONSTRUCT} (learn from scratch), or \texttt{ABSTAIN}.
+
+Two failure modes govern the problem. False rejection wastes small-sample transfer gains when environments are structurally compatible (unchanged, representation-shifted, or dynamics-shifted). False acceptance causes negative transfer when environments are non-isomorphic or nonlinearly misspecified. Hard safety requires that non-isomorphic transfer rate stay at or near zero without trading safety for average utility.
+
+\section{Progression Through Phases 0 to 18}
+Early phases (Phases 0 to 9) established deterministic trajectory hashing, Elman RNN backpropagation through time over flickering entities, permutation-invariant \texttt{DeepSetsPredictiveModel}, receding-horizon MPC rollouts, online surprise-based adaptation, and scaling sweeps from 157 to 13,185 parameters.
+
+Phase 10 produced a critical negative result: linear probes decoded latent properties from standard MLPs with $R^2 \in [0.96, 1.0]$, yet the MLP readout failed to extrapolate to unseen property combinations ($R^2 \approx 0.65$ to $0.83$). Phases 11 and 12 showed that structural inductive bias, specifically strict \texttt{additive} and \texttt{additive\_residual} models, resolved this gap across optimizer grids with far fewer parameters.
+
+Phases 13 to 15 removed pre-separated channels and hand-specified structure. Orthogonal sub-Gaussian kurtosis unmixing recovered latent properties from 12D entangled sensors (80\% nuisance variance) with slot-match $R^2$ up to $1.000$. Frisch-Waugh-Lovell orthogonalization paired with ISTA and Gauss-Lasso achieved $F_1 = 1.000$ and 0 false positives across 50/50 world-seed cells in Phase 14. Active interventions recovered exact causal parents ($\text{causal } F_1 = 1.000$ in 40/40 cells) under hidden confounding in Phase 15.
+
+Phases 16 to 18D integrated these pieces into a continual world model (\texttt{CaspianWorldModel}) and receding-horizon planner (\texttt{AutonomousPlanner}). Isolating each learned environment as a separate engram produced 0.0000 forgetting and 100\% (60/60) zero-\texttt{world\_id} retrieval on unseen seeds. Orthogonal box-projection dynamics cut 1-step prediction error by 4.08$\times$ over an MLP baseline and reached 99.55\% of oracle planning return (461.62) with exact affine-orthogonal basis synchronization ($5.08 \times 10^{-15}$ mean equivalence).
+
+\section{Transfer Safety, Uncertainty Adequacy, and MinUCD-E (Phase 19 to 19H)}
+Phase 19 ported the world model into a bounded operational cluster decision-support prototype (\texttt{CaspianOpsAgent}), reaching 99.77\% of oracle return (5.0\% SLA breach versus 36.5\% for a rule-based autoscaler) while storing 0 bytes of raw telemetry.
+
+\subsection{Frozen Phase 19G Baseline}
+Phase 19G (\texttt{dcc4d68}, kept as the frozen default engine) replaced sequential point-estimate thresholds with three coupled estimators:
+\begin{enumerate}
+    \item Scale-invariant Cholesky Mahalanobis compatibility (invariant across $0.1\times$, $1\times$, and $10\times$ coordinate rescaling to $8.5 \times 10^{-14}$).
+    \item Full $(K+d)\times(K+d)$ joint Fisher alignment covariance $I([c, \omega])$ propagating Procrustes translation and rotation uncertainty into boundary comparisons.
+    \item Float64 Dirichlet-MAP ($\alpha = 1.02$) Expectation-Conditional-Maximization (ECM) guaranteeing monotonic MAP objective ascent with zero divergence across 800 runs.
+\end{enumerate}
+On locked confirmatory seeds 451 to 470 ($n=20$), Phase 19G met 7 of 8 pre-registered hypotheses, achieving 0/20 non-isomorphic false positives (\texttt{C7}, \texttt{C7b}), 1/20 (5\%) representation-shift false positives (\texttt{C2\_repr\_only}), and +37.24 downstream gain over scratch (Holm $p=0.00020$).
+
+\subsection{Phase 19H Red-Teaming and Reconstructed Opt-In Engine (MinUCD-E)}
+Phase 19H Stage 4 tested a shared-source sandwich variance architecture (\texttt{D2\_sand}) across 880 locked seeds. It confirmed 0/400 hard safety violations on non-isomorphic worlds, but failed calibration under intermediate base-rate shift (\texttt{S4-H3}), suffered utility and CVaR regressions on dynamics-only shift (\texttt{S4-H5}), and missed mild quadratic drift (\texttt{S4-S4}).
+
+Independent mathematical red-teaming across Stages 4.5 through 4.6G.2 led to a ground-up reconstruction (\texttt{Caspian-MinUCD-C}, \texttt{-D}, and \texttt{-E}). In Stage 4.6H (seeds 41001 to 41150), \texttt{MinUCD-D} eliminated heavy wall-clipping ICM false positives (0/10 versus 50\% for \texttt{MinUCD-C}) with zero safety violations, yet failed representation-shift calibration (\texttt{F6}, \texttt{rs\_True} ECE = 0.2235) and over-abstained at $N=40$ (\texttt{F3}, 100\% abstention).
+
+Root-cause analysis isolated two exact mathematical defects, fixed in \texttt{Caspian-MinUCD-E} (Stage 4.6I, seeds 42001 to 42150):
+\begin{itemize}
+    \item \textbf{Hurdle Stratum Platt Calibration.} The compatibility statistic $Z$ has a mixed Radon-Nikodym distribution with a discrete point-mass atom at $Z \le 10^{-6}$ plus a continuous positive tail $Z > 10^{-6}$. A single logistic sigmoid cannot fit both. Splitting the posterior into an exact Beta-Binomial atom probability $P(Y=1 \mid Z \le 10^{-6}, s)$ and a continuous tail Platt model $P(Y=1 \mid Z > 10^{-6}, s)$ with Bayes prior-odds transport cut \texttt{F6} ECE from 0.1765 to 0.0721 (\texttt{rs\_True}: 0.2235 to 0.0810) and raised \texttt{F5} base-rate pass count from 1/5 to 4/5.
+    \item \textbf{Non-Double-Trimmed Five-Fold Geometry.} \texttt{MinUCD-D} trimmed target box bounds twice (once per fold and once globally), starving small-sample interior counts ($n_{\text{int}} < 20$). Removing the double trim raised $N=40$ compatible transfer recall from 0\% to 95\% and \texttt{F3} partial-transfer recovery from 0/10 to 6/10 while preserving 0/10 wall-clipping false positives and 0 safety violations.
+\end{itemize}
+Fail-closed sentinels (\texttt{CALIBRATION\_INVALID}, \texttt{MONDRIAN\_CONFORMAL\_ONLY}, \texttt{ICM\_INSUFFICIENT\_INTERIOR}) prohibit silent escalation to confident \texttt{TRANSFER}. Frozen Phase 19G remains the default engine; \texttt{MinUCD-E} is opt-in.
+
+\section{Phase 20: Integrated Lifecycle and Clip-Aware Circuit Breaker}
+Phase 20 integrates \texttt{CaspianWorldModel}, both transfer engines, and a runtime safety monitor (\texttt{PostTransferCircuitBreaker}) inside \texttt{CaspianIntegratedSystem}.
+
+After a transfer is approved, an environment can drift or suffer adversarial poisoning. At each live step $t$, the circuit breaker computes the predicted latent state in box coordinates, clipping to the engram's learned physical walls:
+\begin{equation}
+    u_{\text{pred}} = \operatorname{clip}\!\left((z_t + [1, z_t]\Theta_{a_t}) U_{\text{box}},\, z_{\min},\, z_{\max}\right), \qquad \hat{z}_{t+1} = u_{\text{pred}} U_{\text{box}}^\top.
+\end{equation}
+Without box clipping, healthy trajectories touching walls ($|u| = 1.60$) produce large overshoot residuals ($u_t \in [40, 95]$) and false alarms. With box clipping, standardized innovation $u_t = \frac{1}{K}(z_{t+1} - \hat{z}_{t+1})^\top (\Sigma_{a_t} + \epsilon I)^{-1} (z_{t+1} - \hat{z}_{t+1})$ feeds a one-sided Page CUSUM statistic:
+\begin{equation}
+    S_t = \max\!\left(0,\, S_{t-1} + u_t - \mu_{\text{ref}} - k\right),
+\end{equation}
+tripping to \texttt{TRIPPED\_FALLBACK\_RECONSTRUCT} whenever $S_t > h$ ($k=1.5$, $h=18.0$) or any non-finite value appears.
+
+\section{Phase 20 Confirmatory Results}
+We executed 60 locked confirmatory seeds (50001 to 50060, zero overlap with all prior ranges; runtime 198.84s on 4 CPU workers with BLAS pinned to 1 thread). Table~\ref{tab:p20} summarizes all five pre-registered hypotheses.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llp{6.6cm}l}
+\toprule
+ID & Criterion & Observed Result & Locked Verdict \\
+\midrule
+P20-H1 & 0 AST violations; frozen hashes intact & 0 violations across 4 core model files; all frozen SHA-256 digests unchanged & MET \\
+P20-H2 & Mean retention $\ge 0.98$ (20 seeds) & Mean $= 1.0000$, min $= 1.0000$, std $= 0.0000$; 0 crashes/NaNs & MET \\
+P20-H3 & Gain $\ge +10$; 0/20 harmful; E quad $\ge 80\%$ & Gain $= +42.531$ (95\% CI $[+28.164, +59.423]$); runner flag 12/20 (raw decisions: 12 \texttt{REJECT}, 8 \texttt{RECONSTRUCT}, 0/20 actual harmful); \texttt{MinUCD-E} 0/20 harmful, 20/20 (100\%) quad & NOT MET$^*$ \\
+P20-H4 & Clean FP $\le 0.05$; drift TP $\ge 0.90$ & Clean FP $= 0/20$ (0.0\%, max CUSUM $8.61 \ll 18.0$); drift TP $= 20/20$ (100.0\%, all at step 1, min CUSUM $36906.8$) & MET \\
+P20-H5 & 100\% exact repeatability & Seed 50001 (H2) and seed 50041 (H4) matched bit-for-bit & MET \\
+\bottomrule
+\end{tabular}
+\caption{Phase 20 locked confirmatory results on seeds 50001 to 50060. $^*$See Section~\ref{sec:h3_audit} for the P20-H3 locked-runner label-whitelist audit.}
+\label{tab:p20}
+\end{table}
+
+Per-condition SLA utility gains at $N=40$ (Phase 19G versus Scratch across 20 seeds) were $+64.308$ on \texttt{C1\_unchanged} (95\% CI $[+35.085, +100.597]$), $+32.890$ on \texttt{C2\_repr\_only} (95\% CI $[+19.551, +50.464]$), and $+30.393$ on \texttt{C3\_dyn\_only} (95\% CI $[+10.668, +60.335]$).
+
+\subsection{Forensic Audit of P20-H3}
+\label{sec:h3_audit}
+Under the locked runner (\texttt{experiments/phase20/phase20\_experiments.py}, line 195), \texttt{P20-H3} evaluated \texttt{decision not in ("RECONSTRUCT", "ABSTAIN")}. Phase 19G uses \texttt{"REJECT"} as its native safe rejection label for non-isomorphic worlds, so all 12 safe \texttt{"REJECT"} outputs were miscounted as harmful. Auditing the immutable raw decision strings logged in \texttt{logs/phase20/phase20\_confirmatory\_results.json} confirms 12 \texttt{REJECT}, 8 \texttt{RECONSTRUCT}, and 0 \texttt{TRANSFER}/\texttt{PARTIAL\_TRANSFER} outputs (true harmful transfer rate 0/20, 95\% Clopper-Pearson CI $[0.0000, 0.1684]$). Per project governance, the locked JSON and verdict remain unmodified and the root cause is recorded in \texttt{docs/phases/phase20/INVESTIGATION.md}.
+
+\section{Security Threat Model and Limitations}
+Because Caspian contains no LLM prompt interface or general tool execution loop, it is immune to prompt injection and tool-use hijacking. Its real attack surface lies in the data, memory, and calibration layers (documented in \texttt{docs/security/README.md}):
+\begin{enumerate}
+    \item \textbf{Post-transfer runtime drift or stealth dynamics poisoning.} Mitigated in Phase 20 by the clip-aware CUSUM \texttt{PostTransferCircuitBreaker} (0/20 clean false trips; 20/20 step-1 detections).
+    \item \textbf{Engram and calibration-set poisoning.} If an attacker controls source telemetry during initial engram construction or corrupts held-out calibration labels, downstream transfer decisions can be skewed. Cryptographic engram signing and robust contamination-resistant calibration remain open work.
+    \item \textbf{Synthetic environment scope.} All 20 phases were validated on controlled synthetic worlds and operational cluster simulators. External physical control benchmarks and noisy real-world sensor streams are the next required step before claiming general deployment readiness.
+\end{enumerate}
+
+\section{Reproducibility}
+The entire codebase, 51 Layer B reports, immutable JSON logs, SHA-256 manifests, and the 1-command demo (\texttt{demo.py}) are archived in the Project Caspian repository. Running \texttt{.venv/bin/python demo.py} reproduces the Semantic Firewall audit, continual retention, non-isomorphic and nonlinear safety checks, and clip-aware circuit breaker in under 10 seconds on a standard CPU.
+
+\end{document}

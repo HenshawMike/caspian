@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "caspian-application"
+version = "0.1.0"
+description = "Lean runtime SDK and CLI for Caspian world-model transfer safety and live drift monitoring"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.scripts]
+caspian = "caspian_app.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["caspian_app*", "models*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
