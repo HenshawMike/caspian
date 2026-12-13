@@ -74,6 +74,21 @@ Two real historical datasets from Yahoo Finance are bundled under `examples/real
 .venv/bin/caspian finance-convert --csv examples/real_finance/btc_2019_2021.csv --out btc_caspian.csv
 ```
 
+## Minimalist web dashboard (React + TypeScript + Tailwind CSS)
+
+A monochrome dashboard inspired by the Caspian dark/light logos runs locally with a FastAPI backend (`api/server.py`) and Vite frontend (`ui/`):
+
+```bash
+cd Caspian_Application
+./run_dashboard.sh
+```
+
+Then open `http://localhost:5173` for:
+- **Vault & Gate:** Learn source worlds, test transfer safety (`ADAPT` vs `REJECT`), inspect `state.pkl` engrams.
+- **Action Planner:** Run `AutonomousPlanner` on any stored world engram to recommend discrete actions with uncertainty bounds (automatically locked when the circuit breaker is tripped).
+- **Linux Live:** Real-time `/proc` telemetry and CUSUM circuit breaker stream with a 1-click CPU spike trigger.
+- **Finance Lab:** Real `SPY` (2019 calm vs 2020 COVID crash) and `BTC` regime-break charts plus custom OHLCV CSV uploads.
+
 ## Telemetry schema
 
 CSV files use neutral numeric columns:

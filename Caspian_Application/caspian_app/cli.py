@@ -85,6 +85,14 @@ def _cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_recommend(args: argparse.Namespace) -> int:
+    rt = CaspianAppRuntime.load(args.state)
+    obs = [float(v.strip()) for v in args.obs.split(",") if v.strip()]
+    res = rt.recommend(args.world, obs, horizon=args.horizon, beta_uncertainty=args.beta)
+    print(json.dumps(res, indent=2))
+    return 2 if res.get("circuit_breaker_tripped") else 0
+
+
 def _cmd_demo(args: argparse.Namespace) -> int:
     sample_dir = Path(args.sample_dir)
     src = load_telemetry(sample_dir / "source_cluster_a.csv")
@@ -331,6 +339,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_st = sub.add_parser("status", help="Inspect stored engrams and circuit-breaker status")
     p_st.add_argument("--state", default="caspian_state.pkl", help="Path to saved runtime state")
     p_st.set_defaults(func=_cmd_status)
+
+    p_rec_act = sub.add_parser("recommend", help="Recommend an action for a current observation via AutonomousPlanner")
+    p_rec_act.add_argument("--state", default="caspian_state.pkl", help="Path to saved runtime state")
+    p_rec_act.add_argument("--world", required=True, help="World label inside state file")
+    p_rec_act.add_argument("--obs", required=True, help="Comma-separated observation vector (e.g. '0.1,-0.2,...')")
+    p_rec_act.add_argument("--horizon", type=int, default=3)
+    p_rec_act.add_argument("--beta", type=float, default=1.0)
+    p_rec_act.set_defaults(func=_cmd_recommend)
 
     p_demo = sub.add_parser("demo", help="Run end-to-end demo on bundled sample telemetry CSVs")
     p_demo.add_argument("--sample-dir", default="examples/sample_telemetry")
