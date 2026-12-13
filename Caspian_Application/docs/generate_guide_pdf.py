@@ -658,6 +658,94 @@ def build_pdf() -> Path:
         )
     )
 
+    # ---- PAGE 9: BIGGER PICTURE, REAL-WORLD USE CASES & WHO BENEFITS ----
+    story.append(PageBreak())
+    story.append(Paragraph("10. Caspian in the Bigger Picture: Real-World Use & Who Benefits", st["h1"]))
+    story.append(
+        Paragraph(
+            "In the wider technology world, most teams are stuck between two extremes: rigid hand-coded rules "
+            "(like 'alert if CPU exceeds 80%'), which break whenever hardware or workloads change, and giant cloud "
+            "AI models, which are expensive, slow, hard to audit, and unsafe to trust with hard operational cutoffs. "
+            "Caspian sits in the practical middle: a 15 to 95 KB pure-NumPy engine that runs locally on any CPU, "
+            "learns normal dynamics on the spot, refuses unsafe transfers, and pulls a mathematical circuit breaker "
+            "the instant live behavior drifts.",
+            st["body"],
+        )
+    )
+
+    story.append(Paragraph("How to Use Caspian in Real-World Applications", st["h2"]))
+    story.append(
+        _make_table(
+            ["Real-World Domain", "How Caspian Is Deployed", "Concrete Output"],
+            [
+                [
+                    "<b>Cloud &amp; Linux Operations (DevOps / SRE)</b>",
+                    "Runs beside servers or Kubernetes clusters reading /proc or Prometheus metrics (CPU, RAM, latency, queue depth).",
+                    "Transfers scaling models to new regions with ~40 samples; trips exit-code-2 alerts on runaway processes, memory leaks, or bad deploys.",
+                ],
+                [
+                    "<b>Financial Risk &amp; Trading Desks</b>",
+                    "Ingests daily or intraday OHLCV returns, volatility, and volume with zero future lookahead.",
+                    "Stays quiet in calm markets (0 false alarms in H2 2019 SPY) and locks out automated strategies on regime breaks (tripped Feb 25, 2020).",
+                ],
+                [
+                    "<b>Industrial, Energy &amp; IoT Hardware</b>",
+                    "Deployed on edge gateways for HVAC systems, EV battery packs, factory lines, or wind turbines.",
+                    "Adapts a learned model from Unit #1 to Unit #2, rejects incompatible units, and catches early mechanical wear or sensor drift offline.",
+                ],
+                [
+                    "<b>Robotics &amp; Physical Control</b>",
+                    "Reads joint/position/velocity vectors and discrete actuator commands.",
+                    "Adapts quickly when mass, friction, or sensor calibration shifts; halts control if an actuator fails or physics change suddenly.",
+                ],
+                [
+                    "<b>AI Agent Safety Kill Switch</b>",
+                    "Sits underneath an LLM coding or ops agent watching disk writes, CPU, API latency, and error rates.",
+                    "Cannot be prompt-injected because it never reads text; freezes the LLM agent automatically if system metrics spike abnormally.",
+                ],
+            ],
+            [40 * mm, 66 * mm, 68 * mm],
+            st,
+        )
+    )
+
+    story.append(Spacer(1, 4 * mm))
+    story.append(Paragraph("Who Benefits Most and Why", st["h2"]))
+    story.append(
+        _make_table(
+            ["Who Benefits", "Their Current Pain Point", "Why Caspian Helps"],
+            [
+                [
+                    "<b>DevOps, SRE &amp; Infrastructure Teams</b>",
+                    "Alert fatigue from static thresholds and slow manual retuning after every server migration.",
+                    "Learns each server's multivariate baseline in seconds, adapts across hardware shifts, and trips only when true dynamics break.",
+                ],
+                [
+                    "<b>Quant &amp; Risk Managers</b>",
+                    "Models trained in calm regimes fail silently during sudden crashes or liquidity shocks.",
+                    "Provides a transparent, zero-lookahead CUSUM regime-break switch that locks out stale models before losses compound.",
+                ],
+                [
+                    "<b>Industrial &amp; Edge Engineers</b>",
+                    "Cannot run cloud GPUs on remote factories, turbines, vehicles, or embedded devices.",
+                    "Runs in milliseconds on a basic CPU with only NumPy/SciPy and a ~20 KB model file.",
+                ],
+                [
+                    "<b>Privacy-Strict Sectors (Healthcare, Banking, Defense)</b>",
+                    "Regulations forbid sending raw telemetry or customer logs to external AI APIs.",
+                    "100% local execution with 0 bytes of raw telemetry stored inside state.pkl.",
+                ],
+                [
+                    "<b>AI Engineers Building Autonomous Agents</b>",
+                    "LLM agents can enter runaway loops or be hijacked by prompt injection.",
+                    "Adds a prompt-injection-immune mathematical circuit breaker underneath language-level tools.",
+                ],
+            ],
+            [40 * mm, 64 * mm, 70 * mm],
+            st,
+        )
+    )
+
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return OUT_PDF
 
