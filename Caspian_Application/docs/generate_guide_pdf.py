@@ -703,9 +703,46 @@ def build_pdf() -> Path:
                     "Sits underneath an LLM coding or ops agent watching disk writes, CPU, API latency, and error rates.",
                     "Cannot be prompt-injected because it never reads text; freezes the LLM agent automatically if system metrics spike abnormally.",
                 ],
+                [
+                    "<b>Cybersecurity &amp; Network Anomaly Guard</b>",
+                    "Reads packets/sec, inbound/outbound byte ratio, active connections, DNS query rate, and failed auth rate.",
+                    "Learns normal network flow locally without storing packet payloads; trips immediately on DDoS floods, lateral movement, or data exfiltration.",
+                ],
+                [
+                    "<b>Medical Vitals &amp; Wearable Health (Privacy-First)</b>",
+                    "Tracks heart rate, HRV, SpO2, respiratory rate, skin temperature, and movement.",
+                    "Learns one person's baseline with 0 bytes of raw medical history stored; adapts across swapped sensors, rejects cross-patient transfer, and flags early drift.",
+                ],
+                [
+                    "<b>Smart Agriculture, Greenhouses &amp; Aquaculture</b>",
+                    "Monitors soil moisture, temperature, humidity, light, pH, and dissolved oxygen with discrete actions (hold, irrigate, vent, shade, heat).",
+                    "Transfers from Greenhouse #1 to #2 in ~40 readings, plans safe control actions, and trips if a pump clogs or a sensor fails.",
+                ],
+                [
+                    "<b>Data-Center Cooling &amp; Microgrid Energy</b>",
+                    "Tracks rack temperatures, chiller flow, solar output, battery charge, and power tariff with discrete cooling/charge modes.",
+                    "Stores seasonal regimes (summer vs. winter) as isolated engrams with 0% forgetting and catches cooling degradation early.",
+                ],
+                [
+                    "<b>Onboard Drone, Vehicle &amp; Aerospace Watchdog</b>",
+                    "Reads IMU acceleration, gyro rates, motor RPM, battery voltage/current, and attitude error.",
+                    "At ~20 KB on a low-power CPU, runs onboard to detect chipped propellers, actuator wear, or sensor drift in milliseconds.",
+                ],
+                [
+                    "<b>MLOps Drift Guardrail for Other AI Models</b>",
+                    "Watches live feature means/variances, prediction entropy, latency, and error rates of another production ML model.",
+                    "Trips a circuit breaker to pause automated fraud, pricing, or credit decisions the moment real-world inputs shift out of distribution.",
+                ],
             ],
             [40 * mm, 66 * mm, 68 * mm],
             st,
+        )
+    )
+    story.append(
+        Paragraph(
+            "<b>Simple Rule of Thumb:</b> If you can describe a system's state as a row of numbers over time, "
+            "Caspian can learn it, test transfer to a similar system, plan discrete actions, and pull an alarm when reality breaks.",
+            st["callout"],
         )
     )
 
