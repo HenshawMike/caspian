@@ -14,5 +14,6 @@ if [ ! -d "${ROOT_DIR}/desktop/node_modules/electron" ]; then
 fi
 
 echo "Launching CASPIAN Desktop App..."
+unset ELECTRON_RUN_AS_NODE
 cd "${ROOT_DIR}/desktop"
 exec npm start

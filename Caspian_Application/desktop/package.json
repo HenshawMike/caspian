@@ -5,7 +5,7 @@
   "description": "Caspian Mission Control native desktop application",
   "main": "main.cjs",
   "scripts": {
-    "start": "electron . --ozone-platform-hint=auto"
+    "start": "env -u ELECTRON_RUN_AS_NODE electron . --ozone-platform-hint=auto"
   },
   "devDependencies": {
     "electron": "^35.0.0"
