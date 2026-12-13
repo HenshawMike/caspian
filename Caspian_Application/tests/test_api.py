@@ -62,3 +62,8 @@ def test_api_learn_adapt_recommend_monitor_finance():
     fin = r_fin.json()
     assert fin["tripped"] is True
     assert fin["first_trip_date"] == "2020-02-25"
+
+    # 6. Built React UI served at /
+    r_ui = client.get("/")
+    assert r_ui.status_code == 200
+    assert "CASPIAN" in r_ui.text

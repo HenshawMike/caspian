@@ -140,7 +140,7 @@ export default function App() {
         setAdaptSource(worldNames[0])
       }
     } catch {
-      setError('Backend API unreachable on port 8000. Start api/server.py first.')
+      setError('Backend API unreachable on port 8010. Start api/server.py first.')
     }
   }
 

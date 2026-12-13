@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CASPIAN
+Comment=Caspian World-Model Transfer Safety & Drift Monitor
+Exec=/home/henshawmike/Projects/Project_Caspian/Caspian_Application/run_desktop.sh
+Icon=/home/henshawmike/Projects/Project_Caspian/Caspian_Application/ui/public/logo-dark.png
+Terminal=false
+Categories=Development;Science;System;

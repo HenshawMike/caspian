@@ -8,3 +8,4 @@ dist/
 build/
 ui/node_modules/
 ui/dist/
+desktop/node_modules/

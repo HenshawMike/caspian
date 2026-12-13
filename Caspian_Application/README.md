@@ -74,16 +74,29 @@ Two real historical datasets from Yahoo Finance are bundled under `examples/real
 .venv/bin/caspian finance-convert --csv examples/real_finance/btc_2019_2021.csv --out btc_caspian.csv
 ```
 
-## Minimalist web dashboard (React + TypeScript + Tailwind CSS)
+## Minimalist desktop & web app (Electron + React + TypeScript + Tailwind CSS)
 
-A monochrome dashboard inspired by the Caspian dark/light logos runs locally with a FastAPI backend (`api/server.py`) and Vite frontend (`ui/`):
+Run Caspian as a standalone native desktop app (automatically starts the local FastAPI backend on port `8010` and shuts it down on close):
+
+```bash
+cd Caspian_Application
+./run_desktop.sh
+```
+
+To pin **CASPIAN** to your Linux application launcher:
+
+```bash
+cp Caspian_Application/caspian.desktop ~/.local/share/applications/
+```
+
+Or run the web dev server (`http://localhost:5173`):
 
 ```bash
 cd Caspian_Application
 ./run_dashboard.sh
 ```
 
-Then open `http://localhost:5173` for:
+Both modes include four tabs:
 - **Vault & Gate:** Learn source worlds, test transfer safety (`ADAPT` vs `REJECT`), inspect `state.pkl` engrams.
 - **Action Planner:** Run `AutonomousPlanner` on any stored world engram to recommend discrete actions with uncertainty bounds (automatically locked when the circuit breaker is tripped).
 - **Linux Live:** Real-time `/proc` telemetry and CUSUM circuit breaker stream with a 1-click CPU spike trigger.

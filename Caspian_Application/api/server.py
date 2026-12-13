@@ -11,7 +11,8 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from caspian_app.finance_telemetry import build_finance_window, load_ohlcv_csv
@@ -357,3 +358,22 @@ async def api_linux_stream(baseline_steps: int = 25, interval: float = 0.25) -> 
             yield f"data: {json.dumps(payload)}\n\n"
 
     return StreamingResponse(event_gen(), media_type="text/event-stream")
+
+
+# Serve built React production UI (`ui/dist`) for the standalone desktop app
+UI_DIST = APP_ROOT / "ui" / "dist"
+if (UI_DIST / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(UI_DIST / "assets")), name="assets")
+
+
+@app.get("/{full_path:path}")
+def serve_ui(full_path: str):
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="API endpoint not found")
+    candidate = UI_DIST / full_path
+    if full_path and candidate.is_file():
+        return FileResponse(str(candidate))
+    index_file = UI_DIST / "index.html"
+    if index_file.is_file():
+        return FileResponse(str(index_file))
+    raise HTTPException(status_code=404, detail="UI not built yet; run 'cd ui && npm run build'.")
