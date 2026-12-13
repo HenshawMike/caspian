@@ -543,6 +543,121 @@ def build_pdf() -> Path:
         )
     )
 
+    # ---- PAGE 6-7: TERMINOLOGY GLOSSARY & FUNCTIONS ----
+    story.append(PageBreak())
+    story.append(Paragraph("8. Glossary of Caspian Terminologies and Their Functions", st["h1"]))
+    story.append(
+        Paragraph(
+            "Every technical word you see in Caspian maps to one concrete job. Keep this table handy whenever a term shows up in the UI, CLI, or research reports.",
+            st["body"],
+        )
+    )
+    story.append(
+        _make_table(
+            ["Term", "Plain-English Meaning", "What Function It Performs in Caspian"],
+            [
+                ["<b>World Model</b>", "A compact mathematical simulator of how an environment reacts to actions.", "Predicts the next state (X_next) and outcome change (dE) without touching the real environment."],
+                ["<b>Latent Space (z_t)</b>", "A compressed 4-number summary of your raw 8-number (or 6-number) sensor readings.", "Removes redundant sensor noise so dynamics, alignment, and drift math stay fast and stable."],
+                ["<b>Engram</b>", "One saved memory slot for one learned world inside state.pkl.", "Isolates each environment (cluster_a #0, cluster_b #1) so learning a new world never overwrites an older one (0% forgetting)."],
+                ["<b>Semantic Firewall</b>", "A strict rule that blocks human labels (food, reward, hazard, goal) from entering the model.", "Forces Caspian to learn only from raw numeric physics, preventing label leakage and prompt injection."],
+                ["<b>Affine Dynamics (Theta_a)</b>", "A small matrix learned per action describing how z_t moves to z_{t+1}.", "Lets Caspian predict what each action (A0..A4) will do one or more steps into the future."],
+                ["<b>Covariance (Sigma_a)</b>", "A matrix measuring how noisy or spread out normal prediction errors are.", "Scales surprise fairly across quiet and noisy channels, and feeds uncertainty penalties into planning."],
+                ["<b>Box Walls / Clipping (U_box, z_min, z_max)</b>", "The learned physical minimum and maximum boundaries of the environment.", "Prevents the circuit breaker from firing false alarms when healthy trajectories bounce off normal system limits."],
+                ["<b>Procrustes Alignment</b>", "A geometric method that rotates and shifts one coordinate frame to match another.", "Tests whether a new environment is just the old environment viewed through rotated or shifted sensors."],
+                ["<b>Mahalanobis Distance</b>", "A scale-invariant measure of how far a point is from a distribution in standard deviations.", "Checks transfer compatibility accurately even if sensors are rescaled by 0.1x or 10x."],
+                ["<b>Fisher Covariance</b>", "An estimate of how uncertain the alignment rotation and offset themselves are.", "Stops Caspian from making overconfident transfer decisions when only 40 samples are available."],
+                ["<b>Dirichlet-MAP ECM</b>", "An iterative optimization algorithm that refines alignment and mixture weights cleanly.", "Guarantees monotonic convergence without divergence or division-by-zero crashes."],
+                ["<b>Non-Isomorphic World</b>", "A target environment whose underlying rules cannot be rotated or shifted to match the source.", "Triggers REJECT / RECONSTRUCT / ABSTAIN so Caspian refuses to cause negative transfer."],
+                ["<b>Hurdle Bayes (MinUCD-E)</b>", "A two-part probability model splitting exact zeros (Z <= 1e-6) from positive tails (Z > 1e-6).", "Fixes calibration errors under representation shift where a single sigmoid curve fails."],
+                ["<b>DWB-ICM (MinUCD-E)</b>", "Dependent Wild Bootstrap Integrated Conditional Moment test.", "Detects hidden nonlinear drift (such as quadratic curves) that simple linear residual checks miss."],
+                ["<b>Fail-Closed Sentinel</b>", "An explicit typed status (CALIBRATION_INVALID, ICM_INSUFFICIENT_INTERIOR).", "Blocks silent escalation to confident TRANSFER whenever evidence is too sparse or noisy."],
+                ["<b>Horizon (H) &amp; Planner</b>", "Number of future steps (1 to 4) simulated by AutonomousPlanner.", "Compares multi-step action sequences by expected gain minus uncertainty penalty to choose the best next action."],
+                ["<b>CUSUM (S_t, u_t, h)</b>", "Cumulative Sum of standardized prediction surprises above a slack margin (threshold h = 18.0).", "Stays near 0 during normal operation and trips the circuit breaker the moment live dynamics break."],
+                ["<b>Zero Lookahead</b>", "Fitting scalers and models strictly on past training dates, never future watch dates.", "Ensures financial crash tests (like 2020 S&amp;P 500) are genuine out-of-sample detections, not hindsight."],
+            ],
+            [36 * mm, 64 * mm, 74 * mm],
+            st,
+        )
+    )
+
+    # ---- PAGE 8: ESSAY ON CASPIAN AND THE LARGER POSSIBILITY ----
+    story.append(PageBreak())
+    story.append(Paragraph("9. Essay: Caspian and the Larger Possibility", st["h1"]))
+    story.append(
+        Paragraph(
+            "Most modern AI follows one recipe: collect huge amounts of human text, train a massive neural network to predict "
+            "the next token, and wrap it in tools. That recipe produces fluent conversation and strong coding assistance, "
+            "yet it comes with built-in weaknesses. Large language models depend on human labels and text corpora, require "
+            "heavy compute, forget or hallucinate under distribution shift, and can be tricked by prompt injection whenever "
+            "untrusted input enters their context.",
+            st["body"],
+        )
+    )
+    story.append(
+        Paragraph(
+            "Project Caspian started from a different question: what happens if you strip away language, human categories, "
+            "and giant parameter counts, and ask a small mathematical system to understand an environment strictly through "
+            "numerical interaction? Over twenty pre-registered phases, Caspian tested that question piece by piece. "
+            "Along the way, it disproved several comfortable assumptions. In Phase 10, standard neural networks could decode "
+            "underlying properties cleanly with linear probes yet still failed to combine those properties on unseen situations. "
+            "In Phase 19H, a model that passed hard safety still broke calibration under base-rate shifts and missed mild "
+            "nonlinear drift until the mathematics was rebuilt from first principles.",
+            st["body"],
+        )
+    )
+    story.append(
+        Paragraph(
+            "What survived twenty phases of testing and red-teaming is surprisingly small. The runnable engine inside "
+            "Caspian_Application is twelve pure-NumPy files with no GPU requirement, and the learned brain it saves to disk "
+            "is 15 to 95 kilobytes. Yet that small engine does four things that much larger systems still struggle to guarantee: "
+            "it remembers multiple worlds with zero forgetting, it refuses unsafe transfer onto incompatible environments, "
+            "it plans actions with explicit uncertainty penalties, and it detects real-world breaks without prior training "
+            "(staying quiet through six calm months of 2019 S&amp;P 500 trading, then tripping on February 25, 2020 on the "
+            "second day of the COVID selloff).",
+            st["body"],
+        )
+    )
+    story.append(
+        Paragraph(
+            "This points to three larger possibilities for where systems like Caspian can matter in the coming years.",
+            st["body"],
+        )
+    )
+    story.append(Paragraph("1. Local, Private Intelligence on Real Hardware", st["h2"]))
+    story.append(
+        Paragraph(
+            "A huge share of the physical and operational world cannot send continuous telemetry to a cloud GPU. "
+            "Factory controllers, power substations, battery packs, drones, medical monitors, and private enterprise servers "
+            "need fast, local models that run in milliseconds on ordinary CPUs and store zero raw user data. "
+            "A 20-kilobyte world model that learns normal behavior on the spot and pulls a circuit breaker when physics "
+            "change fits directly onto edge hardware that giant models cannot touch.",
+            st["body"],
+        )
+    )
+    story.append(Paragraph("2. The Two-Brain Architecture for Safe Autonomous Agents", st["h2"]))
+    story.append(
+        Paragraph(
+            "As language agents gain access to terminals, files, APIs, and physical systems, relying on an LLM alone to police "
+            "its own safety is fragile. A more reliable design separates the voice from the safety computer. "
+            "An LLM can sit outside the firewall to handle English conversation, planning documents, and open-ended tasks, "
+            "while a compact Caspian-style engine sits underneath watching live numeric telemetry (CPU, disk writes, latency, "
+            "risk limits, sensor physics). Because the lower layer never parses prompts, it cannot be talked out of its safety "
+            "bounds. When live numbers break the learned physics, the circuit breaker trips and locks out actions automatically.",
+            st["body"],
+        )
+    )
+    story.append(Paragraph("3. Grounded Discovery Before Language", st["h2"]))
+    story.append(
+        Paragraph(
+            "Longer term, Caspian reflects a broader shift in how artificial agents can acquire knowledge. "
+            "Instead of treating human language as the foundation of understanding, an agent can first discover latent "
+            "variables, causal rules, boundaries, and failure modes directly from experience, and attach human symbols to "
+            "those grounded states only afterward. Systems built that way know not just what sounds plausible, "
+            "but when their internal map of the world has stopped matching reality, and when to stop and relearn.",
+            st["body"],
+        )
+    )
+
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return OUT_PDF
 
@@ -550,3 +665,4 @@ def build_pdf() -> Path:
 if __name__ == "__main__":
     p = build_pdf()
     print(f"Generated PDF: {p} ({p.stat().st_size} bytes)")
+
