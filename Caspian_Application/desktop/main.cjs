@@ -53,7 +53,7 @@ async function ensureBackend() {
   )
   backendProc.stderr.on('data', (d) => process.stderr.write(d))
 
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 120; i++) {
     if (await checkBackend()) return
     await new Promise((r) => setTimeout(r, 250))
   }
